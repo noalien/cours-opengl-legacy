@@ -15,7 +15,7 @@ Ce dépôt contient l'intégralité des sources LaTeX, des schémas et des exemp
 * `styles/` : Feuilles de style personnalisées
 * `newcommand.tex` & `support.bib` : Macros personnalisées et bibliographie
 * `Makefile` : Automatisation de la compilation
-* Le document compilé au format PDF est également accessible en archive ouverte sur [HAL](https://hal.science) *(TODO je dois compléter après dépôt)*.
+* Le document compilé au format PDF est également accessible en archive ouverte sur [HAL (hal-05899570)](https://hal.science).
 
 ## Compilation
 Une distribution TeX (ex. `texlive-full` ou `texlive-lang-french`) et `make` sont nécessaires pour compiler le document :
