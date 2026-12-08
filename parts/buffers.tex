@@ -1,0 +1,873 @@
+\section{Retour sur sélection}
+Nous allons aborder le cas où un programme affiche plusieurs objets
+à l'écran et permet d'interagir ou manipuler ces objets. Les premières
+questions qu'on peut se poser dans cette situation sont~:
+\begin{itemize}
+\item Par quelle interface souhaitons nous interagir ?
+\item Comment adresser le bon objet cible ? 
+\end{itemize}
+
+La principale difficulté dans ce cas est de
+
+\programff{Structure utilisée pour stocker les objets à sélectionner}{codes/selectionBuffer/object_struct.h}
+
+\programff{Initialisation des objets à sélectionner}{codes/selectionBuffer/object_init.c}
+
+\programff{Etiquetage des objets}{codes/selectionBuffer/tag.c}
+
+\section{Des miroirs et des ombres}
+Pour les exemples données dans cette section, une partie de code
+source commun est disponible en fin de section.
+\subsection{Les reflets}
+\begin{figure}
+  \centering
+  \begin{tabular}{cc}
+    \multicolumn{2}{c}{\includegraphics[width=0.5\columnwidth]{images/stencil_reflets_01_devant.jpg}}\\
+    \includegraphics[width=0.5\columnwidth]{images/stencil_reflets_02_dedans.jpg}&
+    \includegraphics[width=0.5\columnwidth]{images/stencil_reflets_03_derriere.jpg}
+  \end{tabular}
+  \caption{Plan de clipping et reflets.\label{fig-stencil-reflets}}
+\end{figure}
+\begin{program}{Le stencil buffer et les reflets 1/2\label{code-stencil-reflets-02}}
+/* du chrome bleute ... */
+static void materiel01(void) {
+  GLfloat color[4] = {0.25, 0.25, 0.5, 0.5};
+  glMaterialfv(GL_FRONT, GL_AMBIENT, color);
+  color[0] = 0.400;     color[1] = 0.400;     color[2] = 0.400;
+  glMaterialfv(GL_FRONT, GL_DIFFUSE, color);
+  color[0] =  0.774597; color[1] =  0.774597; color[2] =  0.774597;
+  glMaterialfv(GL_FRONT, GL_SPECULAR, color);
+  color[0] = 0.6;
+  glMaterialf(GL_FRONT, GL_SHININESS, color[0] * 128);
+}
+
+/* du cuivre svp ... */
+static void materiel02(void) {
+  GLfloat color[4] = {0.2125, 0.1275, 0.054, 1.0};
+  glMaterialfv(GL_FRONT, GL_AMBIENT, color);
+  color[0] = 0.714;    color[1] = 0.4284;   color[2] = 0.18144;
+  glMaterialfv(GL_FRONT, GL_DIFFUSE, color);
+  color[0] = 0.393548; color[1] = 0.271906; color[2] = 0.166721;
+  glMaterialfv(GL_FRONT, GL_SPECULAR, color);
+  color[0] = 0.2;
+  glMaterialf(GL_FRONT, GL_SHININESS, color[0] * 128);
+}
+
+/* Creer les listes d'affichages utilisees dans la scene */
+static void makeSceneLists(GLuint * pobj, GLuint * pplan) {
+    GLUquadricObj * q = gluNewQuadric(); assert(q);
+    gluQuadricNormals(q, GLU_SMOOTH); /* smooth est par defaut */
+    gluQuadricTexture(q, GL_FALSE); /* false est par defaut */
+    
+    /* ------------ Le miroir ------------ */
+    *pplan = glGenLists(1);
+    glNewList(*pplan, GL_COMPILE);
+    /* sauvegarde tous les attributs (les enable/disable) */
+    glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT); 
+    glPolygonMode(GL_FRONT, GL_FILL);
+    glEnable(GL_BLEND); /* active le blending (la gestion de transparence) */
+    /* glBlendFunc(source_factor, destination_factor); determine le
+       calcul de la transparence (quelles ponderations pour le melange
+       de couleurs) */
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    materiel01();
+    /* un quad pour le miroir */
+    glBegin(GL_QUADS);
+    glNormal3f(0, 0, 1);
+    glVertex3f(-3, -3, 0); glVertex3f( 3, -3, 0); 
+    glVertex3f( 3,  3, 0); glVertex3f(-3,  3, 0);
+    glEnd();
+    glPopAttrib();
+    glEndList();
+
+    /* ------------ L'objet devant le miroir (une sphere) ------------ */
+    *pobj = glGenLists(1);
+    glNewList(*pobj, GL_COMPILE);
+    gluSphere(q, 0.4, 15, 15);
+    glEndList();
+    
+    gluDeleteQuadric(q);
+    /* ca y est ... j'ai ce qu'il me faut ! */
+}
+
+\end{program}
+\begin{program}{Le stencil buffer et les reflets 2/2\label{code-stencil-reflets-03}}
+/* ... la scene. */
+static void scene(void) {
+  GLdouble a[4] = {0, 0, -1, 0};
+  static GLuint obj = 0, plan = 0;
+  if(!obj) { /* n'est appelee qu'une seule fois et permet de creer les
+		listes d'affichage */
+       makeSceneLists(&obj, &plan);
+  }
+
+  /************ PARTIE APPELEE A CHAQUE AFFICHAGE *************/
+
+  glEnable(GL_STENCIL_TEST); /* Nouveau !!! activer le test stencil */
+  /* glStencilFunc(func, ref, mask); determine la fonction de test */
+  glStencilFunc(GL_ALWAYS, 1, 1);
+  /* glStencilOp (fail, failz, zpass); determine les actions realisees
+     en fonction du resultat obtenu par le test */
+  glStencilOp  (GL_REPLACE, GL_REPLACE, GL_REPLACE);
+
+  /* toujours rendre (ici dans le stencil) le miroir en mode plein
+     pour que tous ces fragments soient marques a 1 dans le stencil */
+  glCallList(plan);
+
+  /* on efface le color et le depth, on garde que le stencil */
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  /* ne faire passer que les fragments precedemment marques a 1 */
+  glStencilFunc(GL_EQUAL, 1, 1);
+  glStencilOp  (GL_KEEP, GL_KEEP, GL_KEEP);
+
+  /* ---------- voici le reflet ... ---------- */
+  glPushMatrix();
+  /* Nouveau !!! plan de clipping (coupe) */
+  glEnable(GL_CLIP_PLANE0); /* activer un plan de coupe */
+  glClipPlane(GL_CLIP_PLANE0, a); /* "a[0 ... 3]" coefs du plan de coupe */
+  glScalef(1, 1, -1); /* miroir en zzz */
+  glTranslatef(tx + dtx, ty + dty, tz + dtz); /* translater le reflet */
+  materiel02();
+  glCallList(obj); /* l'objet dans la glace */
+  glDisable(GL_CLIP_PLANE0);/* desactiver le plan de coupe */
+  glPopMatrix();
+  glDisable(GL_STENCIL_TEST); /* nous en avons fini avec le stencil */
+
+  /* ---------- ... miroir mon beau miroir ... ---------- */
+  glCallList(plan);
+  /* ---------- ... la mechante reine ... ---------- */
+  glPushMatrix();
+  glTranslatef(tx + dtx, ty + dty, tz + dtz);
+  materiel02();
+  glCallList(obj);
+  glPopMatrix();
+}
+\end{program}
+
+\clearpage
+\subsection{L'ombre}
+
+\begin{figure}
+  \centering
+  \begin{tabular}{cc}
+    \includegraphics[width=0.5\columnwidth]{images/stencil_ombres_01_moyenne.jpg}&
+    \includegraphics[width=0.5\columnwidth]{images/stencil_ombres_02_grande.jpg}\\
+  \end{tabular}
+  \caption{Les ombres portées utilisant le stencil buffer.\label{fig-stencil-reflets}}
+\end{figure}
+
+Remplacer la fonction \texttt{scene} de la précédente section et
+ajouter la fonction \texttt{newPointView} pour calculer la matrice de
+passage dans le point de vue de la lumière positionnelle vers le plan
+de projection.
+
+\begin{program}{Calcul de l'ombre portée : stencil buffer et changement de point de vue\label{code-buffers-ombres-01}}
+/* Calcul de la matrice permettant de positionner 
+   les objets pour les rendre selon le point de vue 
+   de la lumiere representee par point */
+static GLfloat * newPointView(GLfloat point[3], GLfloat plan[4]) {
+  int i, j;
+  static GLfloat matrix[16];
+  GLfloat np[4] = {point[0], point[1], point[2], 1.0}, 
+    sca = plan[0] * np[0] + plan[1] * np[1] + plan[2] * np[2] + plan[3] * np[3];
+  for(i = 0; i < 4; i++)
+    for(j = 0; j < 4; j++)
+      matrix[i + (j << 2)]  = (i == j ? sca : 0.0) - plan[j] * np[i]; 
+  return matrix;
+}
+
+/* ... la scene. */
+static void scene(void) {
+  GLfloat a[4] = {0, 0, 1, 0};
+  static GLuint obj = 0, plan = 0;
+  if(!obj) { /* n'est appelee qu'une seule fois et permet de creer les
+		listes d'affichage */
+    makeSceneLists(&obj, &plan);
+  }
+
+  /************ PARTIE APPELEE A CHAQUE AFFICHAGE *************/
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
+
+  glEnable(GL_STENCIL_TEST); /* Nouveau !!! activer le test stencil */
+  /* glStencilFunc(func, ref, mask); determine la fonction de test */
+  glStencilFunc(GL_ALWAYS, 1, 1);
+  /* glStencilOp (fail, failz, zpass); determine les actions realisees
+     en fonction du resultat obtenu par le test */
+  glStencilOp  (GL_REPLACE, GL_REPLACE, GL_REPLACE);
+  /* ---------- le plan sur lequel l'ombre est projetée ---------- */
+  glCallList(plan);
+  /* ne faire passer que les fragments precedemment marques a 1 */
+  glStencilFunc(GL_EQUAL, 1, 1);
+  glStencilOp(GL_KEEP, GL_KEEP, GL_KEEP);
+  /* ---------- l'ombre ---------- */
+  glPushAttrib(GL_ENABLE_BIT);
+  glPushMatrix();
+  glDisable(GL_DEPTH_TEST);
+  glDisable(GL_TEXTURE_2D);
+  glDisable(GL_LIGHTING);
+  glEnable(GL_BLEND);
+  glMultMatrixf(newPointView(lightpos, a));
+  glColor4f(0.0, 0.0, 0.0, 0.5);
+  glTranslatef(tx + dtx, ty + dty, tz + dtz);
+  glCallList(obj); /* l'ombre */
+  glPopMatrix();
+  glPopAttrib();
+  glDisable(GL_STENCIL_TEST); /* Fin du stencil */
+  /* ---------- l'objet dont l'ombre a été projetée ---------- */
+  materiel02();
+  glPushMatrix();
+  glTranslatef(tx + dtx, ty + dty, tz + dtz);
+  glCallList(obj);
+  glPopMatrix();
+}
+\clearpage
+\end{program}
+
+\subsection{Elements communs}
+\begin{program}{Parties communes aux exemples présentés dans la section\label{code-buffers-common-01}}
+#include <math.h>
+#include <stdio.h>
+#include <assert.h>
+#include <stdlib.h>
+#include <SDL.h>
+#include <GL/gl.h>
+#include <GL/glu.h>
+#define INF 1000000
+
+/* Prototypes des fonctions statiques. */
+/* Eventuellement ajouter les protos des fonctions additionnelles */
+static SDL_Surface * sdlInit         (int w, int h);
+static void          sdlInitGL       (SDL_Surface * s);
+static void          sdlResizeGL     (SDL_Surface * s);
+static void          sdlLoop         (SDL_Surface * s);
+static int           sdlManageEvents (SDL_Surface * s);
+static void          sdlDraw         (SDL_Surface * s);
+static void          scene           (void);
+
+/* coordonnees de souris et position de la lumiere. */
+static int drag_x = -INF, drag_y = -INF, drag_b = -INF;
+static GLfloat lightpos[] = { -5.0, 1.0, 5.0, 0.0 };
+
+/* pour translater la sphere. */
+static GLfloat dtx = 0, dty = 0, dtz = 0, tx = 0, ty = 0, tz = 2;
+
+/* un tout petit main */
+int main(int argc, char ** argv) {
+  SDL_Surface * s;
+  s = sdlInit(640, 480);
+  sdlLoop(s);
+  return 0;
+}
+
+/* sdlInit : initialiser SDL pour OpenGL */
+static SDL_Surface * sdlInit(int w, int h) {
+  SDL_Surface * s;
+  const SDL_VideoInfo * vi = NULL;
+  if ( SDL_Init(SDL_INIT_VIDEO) < 0 ) {
+    fprintf(stderr, "Impossible d'initialiser SDL: %s\n", SDL_GetError());
+    exit(1);
+  }
+  if( (vi = SDL_GetVideoInfo()) == 0 ) {
+    fprintf(stderr, "Echec de SDL_GetVideoInfo(): %s\n", SDL_GetError());
+    exit(1);
+  }
+  SDL_GL_SetAttribute( SDL_GL_RED_SIZE,     5 );
+  SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE,   5 );
+  SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE,    5 );
+  SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE,   16 );
+  SDL_GL_SetAttribute( SDL_GL_DOUBLEBUFFER, 1 );
+  /* Nouveau : Active le mode stencil */
+  SDL_GL_SetAttribute( SDL_GL_STENCIL_SIZE, 1 ); 
+  if ( (s = SDL_SetVideoMode(w, h, vi->vfmt->BitsPerPixel, 
+			     SDL_OPENGL | SDL_RESIZABLE)) == NULL ) {
+    fprintf(stderr, "Impossible d'ouvrir le mode video : %s\n", SDL_GetError());
+    exit(1);
+  }
+  atexit(SDL_Quit);
+  sdlInitGL(s);
+  return s;
+}
+
+/* sdlInitGL : configurer les options GL. */
+static void sdlInitGL(SDL_Surface * s) {
+  GLfloat color[] = { 1.0, 1.0, 1.0, 1.0 };
+  glShadeModel(GL_SMOOTH);
+  glDepthFunc(GL_LEQUAL);
+  glClearColor(0.1, 0.1, 0.1, 1);
+  glClearDepth(1.0);
+  glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
+  glDisable(GL_TEXTURE_2D);
+  glEnable(GL_CULL_FACE);
+  glEnable(GL_DEPTH_TEST);
+  glClearStencil(0.0); /* Nouveau !!! la valeur d'effacement du stencil */
+
+  /* parametrer la lumiere ... */
+  glLightfv(GL_LIGHT0, GL_AMBIENT, color);
+  glLightfv(GL_LIGHT0, GL_DIFFUSE, color);
+  glLightfv(GL_LIGHT0, GL_SPECULAR, color);
+  glEnable(GL_LIGHTING);
+  glEnable(GL_LIGHT0); 
+
+  sdlResizeGL(s);
+}
+
+/* 
+ * CallBack : en cas de resize modifier la matrice de projection en
+ * fonction du rapport w/h
+ */
+static void sdlResizeGL(SDL_Surface * s) {
+  glViewport(0, 0, s->w, s->h);
+  glMatrixMode(GL_PROJECTION);
+  glLoadIdentity();
+  gluPerspective(45.0, s->w / (float)s->h, 0.1, 100);
+  glMatrixMode( GL_MODELVIEW );
+  glLoadIdentity( );
+}
+
+/* loop principale. */
+static void sdlLoop(SDL_Surface * s) {
+  for(;;) {
+    while(sdlManageEvents(s)) 
+      SDL_Delay(1);
+    sdlDraw(s);
+    glScreenShot(s);
+  }
+}
+
+/* 
+ * sdlManageEvents gere les evenements ; aussi renvoie vrai si la
+ * fenetre est inactive, sinon faux.
+ * Les evenements sont : 
+ *
+ * La souris
+ *
+ * escape, q, Q : quitter
+ *
+ * w : activer / desactiver le mode wireframe
+ *
+ * l : activer / desactiver l'eclairage
+ *
+ * F1 : fullscreen On / Off
+ * 
+ * redimensionnement de fenetre : appeler sdlResizeGL
+ *
+ */
+static int sdlManageEvents(SDL_Surface * s) {
+  GLint v[2];
+  static int active = 1;
+  SDL_Event event;
+  while(SDL_PollEvent(&event)) 
+    switch (event.type) {
+    case SDL_MOUSEBUTTONDOWN:
+      drag_b = event.button.button; 
+      drag_x = event.button.x;
+      drag_y = event.button.y;
+      break;
+    case SDL_MOUSEBUTTONUP:
+      drag_b = drag_x = drag_y = -INF;
+      tx += dtx; dtx = 0; ty += dty; dty = 0; tz += dtz; dtz = 0;
+      break;
+    case SDL_MOUSEMOTION:
+      if(drag_x != -INF && drag_y != -INF) {
+	if(drag_b == SDL_BUTTON_LEFT) {
+	  dtx = -10.0 * (drag_x - event.motion.x) / (float)(s->w);
+	  dty =  10.0 * (drag_y - event.motion.y) / (float)(s->h);
+	} else if(drag_b == SDL_BUTTON_MIDDLE) {
+	  dtz = -10.0 * (drag_x - event.motion.x) / (float)(s->w);
+	  dty =  10.0 * (drag_y - event.motion.y) / (float)(s->h);
+	}
+      }
+      break;
+    case SDL_KEYDOWN:
+      switch(event.key.keysym.sym) {
+      case 'w':
+	glGetIntegerv(GL_POLYGON_MODE, v);
+	if(v[0] == GL_FILL)
+	  glPolygonMode(GL_FRONT, GL_LINE);
+	else
+	  glPolygonMode(GL_FRONT, GL_FILL);
+	break;
+      case 'l':
+	if(glIsEnabled(GL_LIGHTING)) {
+	  glDisable(GL_LIGHTING);
+	  glDisable(GL_LIGHT0);
+	} else {
+	  glEnable(GL_LIGHTING);
+	  glEnable(GL_LIGHT0);
+	}
+	break;
+      case SDLK_ESCAPE:
+      case 'q':
+	exit(0);
+      case SDLK_F1:
+	SDL_WM_ToggleFullScreen(s);
+	break;
+      default:
+	fprintf(stderr, "La touche %s a ete pressee\n",
+		SDL_GetKeyName(event.key.keysym.sym));
+	break;
+      }
+      break;
+    case SDL_KEYUP:
+      break;
+    case SDL_ACTIVEEVENT:
+      if(event.active.state & SDL_APPACTIVE)
+	active = event.active.gain;
+      break;
+    case SDL_VIDEORESIZE:
+      if( (s = SDL_SetVideoMode(event.resize.w, event.resize.h, 
+				s->format->BitsPerPixel, s->flags)) == NULL ) {
+	fprintf(stderr, "Echec de SDL_SetVideoMode apres le resize : %s\n", 
+		SDL_GetError());
+	exit(1);
+      }
+      sdlResizeGL(s);
+      break;
+    case SDL_QUIT:
+      exit(0);
+    }
+  return !active;
+}
+
+/* dessiner ... */
+static void sdlDraw(SDL_Surface * s) {
+  /* lumiere positionnelle */
+  glLightfv(GL_LIGHT0, GL_POSITION, lightpos);
+  glPushMatrix();
+  gluLookAt(-5 + lightpos[0], lightpos[1], lightpos[2], 0, 0, 0, 0, 1, 0);
+  /* la fonction scene initialise une seule fois la scene (genere les
+     listes) puis appelle les objets de la scene afin */
+  scene();
+  glPopMatrix();
+  SDL_GL_SwapBuffers();
+}
+\end{program}
+
+\section{Sauver son buffer}
+
+\section{La sélection}
+%L'API \opengl fournie...
+
+\begin{program}{Le mode sélection 1/4\label{code-selection-mode-01}}
+#include <math.h>
+#include <stdio.h>
+#include <assert.h>
+#include <stdlib.h>
+#include <SDL.h>
+#include <GL/gl.h>
+#include <GL/glu.h>
+
+/*
+ * Infos sur les spheres ...
+ */
+typedef struct objet_t objet_t;
+
+struct objet_t {
+  GLuint id; /* identifiant (nom) utilise dans le mode selection */
+  GLfloat p[3], r, a, da; /* position, rayon, angle et variatioon d'angle */
+  GLfloat color[4]; /* material */
+};
+
+/*
+ * Pour imprimer les infos de debug mettre if(1) a la place de if(0)
+ */
+#define DEBUG if(0) fprintf
+
+#define MIN(a, b) (((a) < (b)) ? (a) : (b))
+#define MAX(a, b) (((a) > (b)) ? (a) : (b))
+
+#define BUFSIZE 512
+#define INF 1000000
+
+/* Calcule un nombre pseudo-aleatoire dans l'intervalle [0, 1[. Ici la
+ * distribution est uniforme.
+ */
+#define u_rand() (rand() / (RAND_MAX + 1.0))
+/* Calcule un nombre pseudo-aleatoire dans l'intervalle [-1, 1[. Ici
+ * la distribution est uniforme.
+ */
+#define su_rand() (2.0 * (rand() / (RAND_MAX + 1.0)) - 1.0)
+
+/*
+ * Prototypes des fonctions statiques.
+ */
+static SDL_Surface * sdlInit        (int w, int h);
+static void          sdlInitGL      (SDL_Surface * s);
+static void          sdlResizeGL    (SDL_Surface * s);
+static void          sdlLoop        (SDL_Surface * s);
+static int           sdlManageEvents(SDL_Surface * s);
+static void          sdlDraw        (SDL_Surface * s);
+static void          scene          (void);
+static void          processHits    (GLint hits, GLuint * ptr);
+static void          initObjets     (int n);
+static void          initSphere     (int slices, int stacks);
+
+/* 
+ * Le tableau de spheres, leur nombre et LA liste d'affichage
+ * correspondante.
+ */
+static objet_t * objets = NULL;
+static GLuint n_objets = 0, sphereId = 0;
+
+/*
+ * pause ? et coordonnées de la souris.
+ */
+static int pause = 0, drag_x = -INF, drag_y = -INF;
+
+/* un tout petit main */
+int main(int argc, char ** argv) {
+  SDL_Surface * s;
+  s = sdlInit(640, 480);
+  sdlLoop(s);
+  return 0;
+}
+
+/* sdlInit : initialiser SDL pour OpenGL */
+static SDL_Surface * sdlInit(int w, int h) {
+  SDL_Surface * s;
+  const SDL_VideoInfo * vi = NULL;
+  if ( SDL_Init(SDL_INIT_VIDEO) < 0 ) {
+    fprintf(stderr, "Impossible d'initialiser SDL: %s\n", SDL_GetError());
+    exit(1);
+  }
+
+  if( (vi = SDL_GetVideoInfo()) == 0 ) {
+    fprintf(stderr, "Echec de SDL_GetVideoInfo(): %s\n", SDL_GetError());
+    exit(1);
+  }
+  SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 5 );
+  SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, 5 );
+  SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, 5 );
+  SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 16 );
+  SDL_GL_SetAttribute( SDL_GL_DOUBLEBUFFER, 1 );
+  if ( (s = SDL_SetVideoMode(w, h, vi->vfmt->BitsPerPixel,
+			     SDL_OPENGL | SDL_RESIZABLE)) == NULL ) {
+    fprintf(stderr, "Impossible d'ouvrir le mode video : %s\n", SDL_GetError());
+    exit(1);
+  }
+  atexit(SDL_Quit);
+  sdlInitGL(s);
+  return s;
+}
+
+\end{program}
+\begin{program}{Le mode sélection 2/4\label{code-selection-mode-02}}
+
+/* sdlInitGL : configurer les options GL */
+/* et creer la liste d'affichage pour le plan */
+static void sdlInitGL(SDL_Surface * s) {
+  glShadeModel(GL_SMOOTH);
+  glDepthFunc(GL_LEQUAL);
+  glFrontFace(GL_CCW);
+  glCullFace(GL_BACK);
+  glClearColor(0, 0, 0, 0);
+  glClearDepth(1.0);
+  glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
+  glDisable(GL_CULL_FACE);
+  glEnable(GL_DEPTH_TEST);
+
+  glPolygonMode(GL_FRONT, GL_FILL);
+  glPolygonMode(GL_BACK, GL_LINE);
+
+  glEnable(GL_LIGHTING);
+  glEnable(GL_LIGHT0);
+  
+  glDisable(GL_TEXTURE_2D);
+
+  initObjets(40);
+  initSphere(20, 20);
+  
+  sdlResizeGL(s);
+
+}
+
+/* 
+ * CallBack : en cas de resize modifier la matrice de projection en
+ * fonction du rapport w/h
+ */
+static void sdlResizeGL(SDL_Surface * s) {
+  glViewport(0, 0, s->w, s->h);
+  glMatrixMode(GL_PROJECTION);
+  glLoadIdentity();
+  gluPerspective(45.0, s->w / (float)s->h, 0.1, 100);
+  glMatrixMode( GL_MODELVIEW );
+  glLoadIdentity( );
+}
+
+/*
+ * loop principale.
+ *
+ * On recupere le temps passe d'une frame a l'autre ; si pause est
+ * faux, faire tourner le objets ; si la souris est cliquee, passer en
+ * mode selection, rendre la scene, recuperer le nombre d'elements (en
+ * meme temps repasser en mode rendu) dans la selection et les arreter
+ * (dans processHits).
+ */
+static void sdlLoop(SDL_Surface * s) {
+  Uint32 dt;
+  GLint hits;
+  Uint32 t0 = 0;
+  int viewport[4];
+  GLuint selectBuf[BUFSIZE];
+
+  for(;;) {
+    dt = SDL_GetTicks() - t0;
+    t0 += dt;
+    while(sdlManageEvents(s)) SDL_Delay(1);
+
+    if(!pause) {
+      int i, encore = 0;
+      for(i = 0; i < n_objets; i++)
+	if(objets[i].da != 0.0) {
+	  encore = 1;
+	  objets[i].a += objets[i].da * (dt / 1000.0);
+	}
+      if(!encore) initObjets(n_objets);
+    }
+    
+    if(drag_x != -INF && drag_y != - INF) {
+      /* recuperer le viewport en cours */
+      glGetIntegerv(GL_VIEWPORT, viewport); 
+      /* initialiser le buffer de selection pour GL */
+      glSelectBuffer(BUFSIZE, selectBuf); 
+      glRenderMode(GL_SELECT); /* passer en mode selection */
+      
+      glMatrixMode(GL_PROJECTION); /* charger le mode projection */
+      glPushMatrix(); /* sauvegarder la matrice */
+      glLoadIdentity(); /* charger la matrice identite */
+      /* modifier la projection pour restreindre la scene a 2 pixels autour 
+         des coordonnees de la souris */
+      gluPickMatrix(drag_x, viewport[3] - drag_y, 5, 5, viewport); 
+      gluPerspective(45.0, viewport[2] / (float)viewport[3], 0.1, 100.0);
+      glMatrixMode( GL_MODELVIEW ); /* repasser en modelview */
+      scene(); /* dessiner la scene en mode selection */
+      glMatrixMode(GL_PROJECTION); /* repasser en mode projection */
+      glPopMatrix(); /* revenir a la projection initiale */
+      glMatrixMode( GL_MODELVIEW );  /* repasser en modelview */
+      /* repasser en mode rendu et recuperer le nombre d'elements (noms) 
+         presents dans le precedent mode (selection) */
+      hits = glRenderMode(GL_RENDER);
+      /* traiter la liste obtenue par le mode selection */
+      processHits(hits, selectBuf); 
+    }
+    sdlDraw(s); /* appelera la scene en mode rendu */
+  }
+}
+
+/* 
+ * sdlManageEvents gere les evenements ; aussi renvoie vrai si la
+ * fenetre est inactive, sinon faux.
+ * Les evenements sont : 
+ *
+ * Les fleches pour la gestion de la camera
+ *
+ * escape, q, Q : quitter
+ *
+ * p : pause
+ *
+ * w : activer / desactiver le mode wireframe
+ *
+ * l : activer / desactiver l'eclairage
+ *
+ * f : activer / desactiver le dégradé
+ *
+ * F1 : fullscreen On / Off
+ * 
+ * redimensionnement de fenetre : appeler sdlResizeGL
+ *
+ */
+static int sdlManageEvents(SDL_Surface * s) {
+  GLint v[2];
+  static int active = 1;
+  SDL_Event event;
+  while(SDL_PollEvent(&event)) 
+    switch (event.type) {
+    case SDL_MOUSEBUTTONDOWN:
+      drag_x = event.button.x;
+      drag_y = event.button.y;
+      break;
+    case SDL_MOUSEBUTTONUP:
+      drag_x = drag_y = -INF;
+      break;
+    case SDL_MOUSEMOTION:
+      if(drag_x != -INF && drag_y != -INF) {
+	drag_x = event.motion.x;
+	drag_y = event.motion.y;
+      }
+      break;
+    case SDL_KEYDOWN:
+      switch(event.key.keysym.sym) {
+      case ' ':
+      case 'p':
+	pause = !pause;
+	break;
+      case 'w':
+	glGetIntegerv(GL_POLYGON_MODE, v);
+	if(v[0] == GL_FILL)
+	  glPolygonMode(GL_FRONT, GL_LINE);
+	else
+	  glPolygonMode(GL_FRONT, GL_FILL);
+	break;
+      case 'f':
+	glGetIntegerv(GL_SHADE_MODEL, v);
+	if(v[0] == GL_FLAT)
+	  glShadeModel(GL_SMOOTH);
+	else
+	  glShadeModel(GL_FLAT);
+	break;
+      case 'l':
+	if(glIsEnabled(GL_LIGHTING)) {
+	  glDisable(GL_LIGHTING);
+	  glDisable(GL_LIGHT0);
+	} else {
+	  glEnable(GL_LIGHTING);
+	  glEnable(GL_LIGHT0);
+	}
+	break;
+      case SDLK_ESCAPE:
+      case 'q':
+	exit(0);
+      case SDLK_F1:
+	SDL_WM_ToggleFullScreen(s);
+	break;
+      default:
+	fprintf(stderr, "La touche %s a ete pressee\n",
+		SDL_GetKeyName(event.key.keysym.sym));
+	break;
+      }
+      break;
+    case SDL_KEYUP:
+      break;
+    case SDL_ACTIVEEVENT:
+      if(event.active.state & SDL_APPACTIVE)
+	active = event.active.gain;
+      break;
+    case SDL_VIDEORESIZE:
+      if( (s = SDL_SetVideoMode(event.resize.w, event.resize.h, 
+				s->format->BitsPerPixel, s->flags)) == NULL ) {
+	fprintf(stderr, "Echec de SDL_SetVideoMode apres le resize : %s\n", 
+		SDL_GetError());
+	exit(1);
+      }
+      sdlResizeGL(s);
+      break;
+    case SDL_QUIT:
+      exit(0);
+    }
+  return !active;
+}
+
+/*
+ * dessiner la scene : n'est appelee qu'en mode rendu
+ */
+static void sdlDraw(SDL_Surface * s) {
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  scene();
+  SDL_GL_SwapBuffers();
+}
+
+\end{program}
+\begin{program}{Le mode sélection 3/4\label{code-selection-mode-03}}
+/*
+ * La scene composee d'objets spheres tournant autour de l'axe y. Pour
+ * chaque objet nous avons cree un nom (id) pour pouvoir le recuperer,
+ * si besoin, en mode selection.
+ */
+static void scene(void) {
+  int i;
+  glPushMatrix(); 
+  glInitNames();
+  glPushName(0);
+  glLoadIdentity();
+  glTranslatef(0.0f,0.0f,-3.5f);
+  for(i = 0; i < n_objets; i++) {
+    glPushMatrix();
+    glLoadName(objets[i].id);
+    glMaterialfv(GL_FRONT_AND_BACK, GL_AMBIENT_AND_DIFFUSE, objets[i].color);
+    glRotatef(objets[i].a, 0, 1, 0);
+    glTranslatef(objets[i].p[0], objets[i].p[1], objets[i].p[2]);
+    glScalef(objets[i].r, objets[i].r, objets[i].r);
+    glCallList(sphereId);
+    glPopMatrix();
+  }
+  glPopName();
+  glPopMatrix();   
+}
+
+/*
+ * Traitement du resultat obtenu dans le buffer de selection a la
+ * sortie du mode selection. Cette fonction a ete creee a partir de la
+ * fonction exemple processHits du redbook. Les objets trouves sont
+ * stoppes : leur variation d'angle (da) passe a 0.
+ */
+static void processHits(GLint hits, GLuint * ptr) {
+  int i, j;
+  GLuint names;
+  if(hits)
+    DEBUG(stderr, "hits = %d\n", hits);
+  for(i = 0; i < hits; i++) {
+    names = *ptr;
+    DEBUG(stderr, "number of names for hit_%d = %d\n", i, names); ptr++;
+    DEBUG(stderr, "\tz1 = %f;\n", (float) *ptr/((unsigned int)-1)); ptr++;
+    DEBUG(stderr, "\tz2 = %f;\n", (float) *ptr/((unsigned int)-1)); ptr++;
+    DEBUG(stderr, "\tthe name is ");
+    for(j = 0; j < names; j++) {
+      objets[*ptr - 1].da = 0;
+      DEBUG(stderr, "%d ", *ptr);
+      ptr++;
+    }
+    DEBUG(stderr, "\n");
+  }
+}
+
+\end{program}
+\begin{program}{Le mode sélection 4/4\label{code-selection-mode-04}}
+/*
+ * Initialiser la liste (tableau) des objets a n objets et les
+ * parametrer.
+ */
+static void initObjets(int n) {
+  float s;
+  int i, j;
+  if(objets) {
+    free(objets);
+    objets = NULL;
+  }
+  objets = malloc((n_objets = n) * sizeof * objets);
+  assert(objets);
+  for(i = 0; i < n_objets; i++) {
+    objets[i].id = i + 1;
+    objets[i].r  = 0.05 + 0.1 * u_rand();
+    objets[i].a  = 0.0;
+    objets[i].da = 45.0 + 90.0 * u_rand();
+    for(j = 0; j < 3; j++)
+      objets[i].p[j] = su_rand();
+    do {
+      s = 0;
+      for(j = 0; j < 3; j++)
+        s += (objets[i].color[j] = MAX(0, su_rand()));
+    } while(s < 0.4);
+    objets[i].color[4] = 1.0;
+  }
+}
+
+/*
+ * Initialiser la liste d'affichage correspondant à une sphere.
+ */
+static void initSphere(int slices, int stacks) {
+  GLUquadricObj * q;
+  q = gluNewQuadric();
+  assert(q);
+  gluQuadricNormals(q, GLU_SMOOTH); /* smooth est par defaut */
+  gluQuadricTexture(q, GL_FALSE); /* false est par defaut */
+  if(sphereId) {
+    glDeleteLists(sphereId, 1);
+  }
+  sphereId = glGenLists(1);
+  glNewList( sphereId, GL_COMPILE );
+  gluSphere(q, 1.0, slices, stacks);
+  glEndList();
+
+  gluDeleteQuadric(q);
+}
+\end{program}

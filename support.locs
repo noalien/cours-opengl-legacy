@@ -1,0 +1,29 @@
+\contentsline {section}{Squelette de programme OpenGL\textsuperscript {\textregistered }~}{23}{program.3.4.0.1}%
+\contentsline {section}{Ossature GLUT}{30}{program.4.2.2.1}%
+\contentsline {section}{Sommets d'une sph\`ere}{33}{program.4.2.2.2}%
+\contentsline {section}{Affichage du monde}{34}{program.4.2.2.3}%
+\contentsline {section}{Cr\'eation des vertex array de la sph\`ere}{44}{program.4.3.6.1}%
+\contentsline {section}{Affichage du vertex array de la sph\`ere}{46}{program.4.3.6.2}%
+\contentsline {section}{Chargement d'une image bmp}{54}{program.5.2.1.1}%
+\contentsline {section}{Initialisation}{55}{program.5.2.1.2}%
+\contentsline {section}{Affichage du rectangle}{56}{program.5.2.1.3}%
+\contentsline {section}{Structure utilis\'ee pour stocker les objets \`a s\'electionner}{61}{program.7.1.0.1}%
+\contentsline {section}{Initialisation des objets \`a s\'electionner}{61}{program.7.1.0.2}%
+\contentsline {section}{Etiquetage des objets}{62}{program.7.1.0.3}%
+\contentsline {section}{Le stencil buffer et les reflets 1/2}{63}{program.7.2.1.1}%
+\contentsline {section}{Le stencil buffer et les reflets 2/2}{64}{program.7.2.1.2}%
+\contentsline {section}{Calcul de l'ombre port\'ee : stencil buffer et changement de point de vue}{66}{program.7.2.2.1}%
+\contentsline {section}{Parties communes aux exemples pr\'esent\'es dans la section}{67}{program.7.2.3.1}%
+\contentsline {section}{Le mode s\'election 1/4}{71}{program.7.4.0.1}%
+\contentsline {section}{Le mode s\'election 2/4}{72}{program.7.4.0.2}%
+\contentsline {section}{Le mode s\'election 3/4}{76}{program.7.4.0.3}%
+\contentsline {section}{Le mode s\'election 4/4}{77}{program.7.4.0.4}%
+\contentsline {section}{Exemple d'utilisation de l'API SDL pour OpenGL}{87}{program.B.1.0.1}%
+\contentsline {section}{Exemple de \texttt {Makefile} prenant en compte l'API SDL}{89}{program.B.2.0.1}%
+\contentsline {section}{Exemple d'utilisation de l'API GLUT}{91}{program.C.1.0.1}%
+\contentsline {section}{Exemple de \texttt {Makefile} prenant en compte l'API GLUT}{93}{program.C.2.0.1}%
+\contentsline {section}{Sph\`ere compil\'ee dans une liste d'affichage}{95}{program.D.0.0.1}%
+\contentsline {section}{Sph\`ere avec des Vertex Arrays}{99}{program.E.0.0.1}%
+\contentsline {section}{Sph\`ere avec des Vertex Buffer Objects}{105}{program.F.0.0.1}%
+\contentsline {section}{Texturage}{115}{program.G.1.0.1}%
+\contentsline {section}{Texturage}{120}{program.G.1.0.2}%

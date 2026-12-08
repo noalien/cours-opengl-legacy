@@ -1,0 +1,1230 @@
+Dans ce chapitre, nous présentons l'éclairage tel qu'il est modélisé
+avec \opengl. 
+
+\section{Préambule}
+L'API \opengl a connu de nombreuses évolutions dont un des buts est
+d'accélérer et simplifier le traitement des opérations vers la carte
+graphique. En particulier, la manière dont les objets sont bindés a
+été optimisée. Le but étant d'éliminer les sauvegardes et
+restaurations coûteuses sur la pile. 
+
+L'éclairage est un élément primorial pour la visualisation d'une scène
+$3D$. Les objets $3D$ affiché sur un écran $2D$ peuvent paraître plat
+en l'absence d'éclairage. La figure~\ref{fig-eclairage-1} représente
+une sphère non éclairée (en fait un polyèdre qui approxime une
+sphère).
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.7\columnwidth]{exemple_sphere_non_eclairee.jpg}
+  \caption{Sphère non éclairée.\label{fig-eclairage-1}}
+\end{figure}
+
+\section{Couleurs}
+Il existe de nombreux systèmes colorimétriques pour définir une
+couleur (HLS, HSV, CMYK et RGB). \opengl utilise le système RGB pour
+modéliser les couleurs.  Il existe deux modes pour utiliser les
+couleurs. Le premier utilise le système de couleurs RGBA et le second
+utilise un système d'indexation. Nous n'abordons que le mode RGBA dans
+ce document. N'oublions pas que le but final de toutes les opérations
+décrites dans ce document est d'obtenir une couleur pour chaque
+pixels d'une image.
+
+\subsection{Système de couleur}
+Une couleur $C$ en \opengl est un triplet ${R_C,G_C,B_C}$ ou un
+quadruplet ${R_C,G_C,B_C,A_C}$. Ces composantes correspondent à~:
+\begin{itemize}
+\item $R_C$ est l'intensité de rouge comprise entre $0$ et $1$,
+\item $G_C$ est l'intensité de vert comprise entre $0$ et $1$,
+\item $B_C$ est l'intensité de bleu comprise entre $0$ et $1$,
+\item $A_C$ est une composante d'opacité comprise entre $0$ et $1$. L'objet est totalement opaque pour une valeur de $1$.
+\end{itemize}
+
+La composante d'opacité $A_C$ intervient dans le calcul du mélange des
+couleurs lorsque plusieurs objets interviennent pour donner la couleur
+d'un pixel de l'écran.
+
+    \begin{table}[!h]
+    \begin{center}
+    \begin{tiny}
+      \begin{tabular}{|l|l|l|c|}
+        \hline
+        Suffixe & Nom & Type de la donnée & Plage\\
+        \hline
+        b  & GLbyte           & entier 8 bits signé             & $-128          \le x   \le 127$ \\
+        s  & GLshort          & entier 16 bits signé            & $-32768        \le x   \le 32767$ \\
+        i  & GLint            & entier 32 bits signé            & $-2147483648   \le x   \le 2147483647$ \\
+        f  & GLfloat          & nombre décimal codé sur 32 bits & $ 1.2 10^{-38}  \le |x| \le 3.4 10^{38}$\\
+        d  & GLdouble         & nombre décimal codé sur 64 bits & $ 2.2 10^{-308} \le |x| \le 1.8 10^{308}$\\
+        ub & GLubyte          & entier 8 bits non signé         & $0              \le x   \le 255$ \\
+        us & GLushort         & entier 16 bits non signé        & $0              \le x   \le 65535$ \\
+        ui & GLuint           & entier 32 bits non signé        & $0              \le x   \le 4294967295$ \\
+        \hline
+      \end{tabular}
+      \end{tiny}
+      \caption{Les types \opengl}
+      \label{table:eclairage-nombre}
+      \end{center}
+    \end{table}
+
+Si de plus on ajoute un $v$ à la fin du suffixe de type standard, on obtient un pointeur sur ce type.
+    \begin{table}[!h]
+    \begin{center}
+    \begin{tiny}
+      \begin{tabular}{|l|l|l|c|}
+        \hline
+        Suffixe & Type de la donnée \\
+        \hline
+        bv  & GLbyte *  \\
+        sv  & GLshort * \\
+        iv  & GLint *   \\
+        fv  & GLfloat * \\
+        dv  & GLdouble  \\
+        ubv & GLubyte * \\
+        usv & GLushort *\\
+        uiv & GLuint *  \\
+        \hline
+      \end{tabular}
+      \end{tiny}
+      \caption{Les types pointeurs \opengl}
+      \label{table:eclairage-nombre2}
+      \end{center}
+    \end{table}
+
+Ainsi, pour définir la couleur courante, les différents choix
+possibles sont donnés dans le tableau~\ref{table:eclairage-func1}.
+    \begin{table}[!h]
+  \begin{center}
+    \begin{tiny}
+      \begin{tabular}{|l|}
+        \hline
+        \apifunc{!}{void}{glColor3b}{GLbyte red, GLbyte green, GLbyte blue} \\
+        \apifunc{!}{void}{glColor3d}{GLdouble red, GLdouble green, GLdouble blue} \\
+        \apifunc{!}{void}{glColor3f}{GLfloat red, GLfloat green, GLfloat blue} \\
+        \apifunc{!}{void}{glColor3i}{GLint red, GLint green, GLint blue} \\
+        \apifunc{!}{void}{glColor3s}{GLshort red, GLshort green, GLshort blue} \\
+        \apifunc{!}{void}{glColor3ub}{GLubyte red, GLubyte green, GLubyte blue} \\
+        \apifunc{!}{void}{glColor3ui}{GLuint red, GLuint green, GLuint blue} \\
+        \apifunc{!}{void}{glColor3us}{GLushort red, GLushort green, GLushort blue} \\
+        \apifunc{!}{void}{glColor4b}{GLbyte red, GLbyte green, GLbyte blue, GLbyte alpha} \\
+        \apifunc{!}{void}{glColor4d}{GLdouble red, GLdouble green, GLdouble blue, GLdouble alpha} \\
+        \apifunc{!}{void}{glColor4f}{GLfloat red, GLfloat green, GLfloat blue, GLfloat alpha} \\
+        \apifunc{!}{void}{glColor4i}{GLint red, GLint green, GLint blue, GLint alpha} \\
+        \apifunc{!}{void}{glColor4s}{GLshort red, GLshort green, GLshort blue, GLshort alpha} \\
+        \apifunc{!}{void}{glColor4ub}{GLubyte red, GLubyte green, GLubyte blue, GLubyte alpha} \\
+        \apifunc{!}{void}{glColor4ui}{GLuint red, GLuint green, GLuint blue, GLuint alpha} \\
+        \apifunc{!}{void}{glColor4us}{GLushort red, GLushort green, GLushort blue, GLushort alpha} \\
+        \apifunc{!}{void}{glColor3bv}{const GLbyte *v} \\
+        \apifunc{!}{void}{glColor3dv}{const GLdouble *v} \\
+        \apifunc{!}{void}{glColor3fv}{const GLfloat *v} \\
+        \apifunc{!}{void}{glColor3iv}{const GLint *v} \\
+        \apifunc{!}{void}{glColor3sv}{const GLshort *v} \\
+        \apifunc{!}{void}{glColor3ubv}{const GLubyte *v} \\
+        \apifunc{!}{void}{glColor3uiv}{const GLuint *v} \\
+        \apifunc{!}{void}{glColor3usv}{const GLushort *v} \\
+        \apifunc{!}{void}{glColor4bv}{const GLbyte *v} \\
+        \apifunc{!}{void}{glColor4dv}{const GLdouble *v} \\
+        \apifunc{!}{void}{glColor4fv}{const GLfloat *v} \\
+        \apifunc{!}{void}{glColor4iv}{const GLint *v} \\
+        \apifunc{!}{void}{glColor4sv}{const GLshort *v} \\
+        \apifunc{!}{void}{glColor4ubv}{const GLubyte *v} \\
+        \apifunc{!}{void}{glColor4uiv}{const GLuint *v} \\
+        \apifunc{!}{void}{glColor4usv}{const GLushort *v} \\
+        \hline
+      \end{tabular}
+      \end{tiny}
+      \caption{Les fonctions pour définir une couleur}
+      \label{table:eclairage-func1}
+  \end{center}
+    \end{table}
+
+La fonction \apifunc{!}{void}{glColor4fv}{const GLfloat *v} prend en
+paramètre un pointeur sur un type nombre à virgule flottante. Avec le
+$4$, cela signifie donc que les composantes $RGBA$ de couleur sont
+dans un tableau \verb!tab! situé à l'adresse \verb!v! donnée en
+paramètre. Ainsi la composante $R$ sera \verb!tab[0]!, la composante
+$G$ sera \verb!tab[1]!, la composante $B$ sera \verb!tab[2]! et la
+composante alpha sera \verb!tab[3]!. Généralement, quelquesoit le type
+utilisé, les composantes de couleur sont ramenés dans l'intervalle
+$[0.,1.]$ et sont traitées par le matériel graphique de cette manière.
+
+Les types utilisés en \opengl dépendent de la manière dont vous
+calculez les couleurs, de la quantité de mémoire disponible et du
+matériel utilisé. Dans la majorité des cas, nous utiliserons ici des
+nombres à virgule flottante simple précision (\verb!float!) pour les
+composantes de couleurs ainsi que pour les coordonnées de sommets et
+textures. Il peut être intéressant en terme de performance d'utiliser
+d'autres types, notamment pour la programmation en~\opengles.
+
+\apifunc{!}{}{glColor3f}{0., 0., 0.} ne contient aucune intensité de couleur, c'est le noir. \apifunc{!}{}{glColor3f}{1., 0., 0.} définit une couleur rouge, \apifunc{!}{}{glColor3f}{0., 1., 0.} définit une couleur verte, \apifunc{!}{}{glColor3f}{0., 0., 1.} définit une couleur bleue. \apifunc{!}{}{glColor3f}{0.5, 0.5, 0.5} représente une couleur grise. Si on met les trois intensités au maximum, on obtient du blanc \apifunc{!}{}{glColor3f}{1., 1., 1.}.
+La figure~\ref{fig-eclairage-2} montre trois sphères non éclairées
+avec les intensités maximales sur le rouge, le vert et le bleu. Comme
+le montre la figure, en l'absence d'éclairage, les sphères affichées
+sont semblables à des disques.
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.3\columnwidth]{exemple_sphere_non_eclairee_rouge.jpg}
+  \includegraphics[width=0.3\columnwidth]{exemple_sphere_non_eclairee_vert.jpg}
+  \includegraphics[width=0.3\columnwidth]{exemple_sphere_non_eclairee_bleu.jpg}
+  \caption{Sphères non éclairées rouge, verte et bleue.}
+  \label{fig-eclairage-2}
+\end{figure}
+
+\subsection{Exemple de la sphère}
+Dans cette section, nous présentons quelques points du programme qui
+nous a permis de réaliser les captures d'écran précédentes.  Le code
+source~\ref{Ossature GLUT} montre le squelette standard pour
+initialiser un programme \opengl à partir de
+l'API \href{http://www.opengl.org/resources/libraries/glut/glut_downloads.php}{GLUT}
+initialement développé par Mark Kilgard (\sgi) et porté sous windows
+par \href{http://www.xmission.com/~nate/glut.html}{Nate Robins}.  Le
+code source~\ref{Sommets d'une sphère} montre l'approximation des
+sommets de la sphère affichée dans nos exemples. Nous y utilisons les
+listes d'affichages utilisées dans les versions \opengl inférieur ou
+égal à $2.1$. Nous verrons à la section suivante comment utiliser le
+nouveau style d'affichage \opengl (supérieur à 3.0) avec des 
+VBO~\ref{glossaire-VBO}. Le code
+source~\ref{Affichage du monde} permet l'affichage de la scène que
+nous avons défini.
+
+\begin{program}{Ossature GLUT\label{Ossature GLUT}}
+   int main(int argc, char ** argv) {
+     int w = 640, h = 480;
+
+     /* Initialisation opengl */
+     \fboxùglutInit ( &argc, argv );µ\labelùossature:glutinitµ
+     /* Initialisation du mode d'affichage */
+     \fboxùglutInitDisplayMode ( GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH );µ\labelùossature:glutdisplaymodeµ
+     /* Initialisation de la position de la fenetre */
+     \fboxùglutInitWindowPosition ( 0, 0 );µ\labelùossature:glutinitwindowpositionµ
+     /* Initialisation de la taille de la fenetre */
+     \fboxùglutInitWindowSize ( w, h );µ\labelùossature:glutinitwindowsizeµ
+     /* Creation de la fenetre avec le nom "Hello le world" */
+     \fboxùglutCreateWindow ( "Hello le world !" );µ\labelùossature:glutcreatewindowµ
+
+     /* Initialisation de notre scène */
+     \fboxùmyInitGL ();µ\labelùossature:myinitglµ
+
+     /* Affectation de la fonction d'affichage */
+     \fboxùglutDisplayFunc ( myDisplay );µ\labelùossature:glutdisplayµ
+
+     /* Affectation de la fonction de gestion du temps libre ;-) */
+     \fboxùglutIdleFunc ( myIdle );µ\labelùossature:glutidlefuncµ
+
+     /* Affectation de la fonction de redessinage 
+      * (appeler lors de redimensionnement de fenetre par exemple) 
+      */
+     \fboxùglutReshapeFunc ( myReshape );µ\labelùossature:glutreshapefuncµ
+
+     /* Affectation de la fonction de gestion du clavier */
+     \fboxùglutKeyboardFunc ( myKeyboard );µ\labelùossature:glutkeyboardµ
+     /* Affectation de la fonction de gestion des touches speciales */
+     \fboxùglutSpecialFunc ( mySpecialKeyboard );µ\labelùossature:glutspecialfuncµ
+
+     /* demarrage de l'application */
+     \fboxùglutMainLoop ();µ\labelùossature:glutmainloopµ
+
+     return 0;
+   }
+\end{program}
+
+Le programme se déroule de la manière suivante~:
+\begin{itemize}
+\item[\ref{ossature:glutinit}] \apifunc{!}{void}{glutInit}{void} initialise GLUT,
+\item[\ref{ossature:glutdisplaymode}] \apifunc{!}{void}{glutInitDisplayMode}{unsigned int mode} initialise le mode d'affichage initial, les constantes combinables par un ou bit-à-bit sont~:
+       \begin{itemize}
+         \item \verb!GLUT_RGB! définit le mode couleur à RGB (en fait, c'est un synonyme du suivant)
+         \item \verb!GLUT_RGBA! définit le mode couleur à RGBA
+         \item \verb!GLUT_INDEX! définit le mode couleur indexée
+         \item \verb!GLUT_SINGLE! définit le tampon à un buffer (mode par défaut, i.e. on parle de simple buffering)
+         \item \verb!GLUT_DOUBLE! définit le tampon à deux buffers (on parle de double buffering)
+         \item \verb!GLUT_ACCUM! active le buffer d'accumulation
+         \item \verb!GLUT_ALPHA! active la composante alpha de la couleur
+         \item \verb!GLUT_DEPTH! active le buffer de profondeur
+         \item \verb!GLUT_STENCIL! active le buffer stencil
+         \item \verb!GLUT_MULTISAMPLE! active le support multisampling
+         \item \verb!GLUT_STEREO! active le mode stéréo
+         \item \verb!GLUT_LUMINANCE! active le modèle de couleur luminance (seul la composante R est utilisée)
+       \end{itemize}
+\item[\ref{ossature:glutinitwindowposition}] \apifunc{!}{void}{glutInitWindowPosition}{int x, int y} initialise la position de la fenêtre, $(x,y)$ définit la position du coin supérieur gauche de la fenêtre par rapport au coin haut et gauche de l'écran,
+\item[\ref{ossature:glutinitwindowsize}] \apifunc{!}{void}{glutInitWindowSize}{int width, int height} initialise la taille de la fenêtre à la hauteur \verb!width! et à la largeur \verb!height!,
+\item[\ref{ossature:glutcreatewindow}] \apifunc{!}{int}{glutCreateWindow}{char *name} crée la fenêtre de rendu avec le nom donné en paramètre, aucun rendu n'y est effectué avant l'appel à \verb!glutMainLoop!
+\item[\ref{ossature:myinitgl}] \verb!myInitGL! est notre fonction pour créer la scène que l'on va rendre, 
+\item[\ref{ossature:glutdisplay}] \apifunc{!}{void}{glutDisplayFunc}{void (*func)(void)} définit la fonction d'affichage
+\item[\ref{ossature:glutidlefunc}] \apifunc{!}{void}{glutIdleFunc}{void (*func)(void)} définit une fonction à éxécuter lorsque l'affichage est inactif (lorsqu'on a minimisé la fenêtre par exemple),
+\item[\ref{ossature:glutreshapefunc}] \apifunc{!}{void}{glutReshapeFunc}{void (*func)(int width, int height)} définit la fonction de redissinage de la fenêtre, elle est aussi appelée la première fois que la fenêtre est déssinée,
+\item[\ref{ossature:glutkeyboard}] \apifunc{!}{void}{glutKeyboardFunc}{void (*func)(unsigned char key, int x, int y)} définit la fonction de gestion des évènements clavier, cette fonction reçoit le caractère \verb!key!, $(x,y)$ est la position de la souris au moment où la touche a été pressée, la fonction \apifunc{!}{int}{glutGetModifiers}{void} permet de récupérer les touches de modification (\verb!GLUT_ACTIVE_SHIFT!, \verb!GLUT_ACTIVE_CTRL!, \verb!GLUT_ACTIVE_ALT!),
+\item[\ref{ossature:glutspecialfunc}] \apifunc{!}{void}{glutSpecialFunc}{void (*func)(int key, int x, int y)} définit la fonction de gestion des évènements clavier spéciaux. Le tableau~\ref{table:eclairage-touchespec} montre les touches spéciales utilisables avec la bibliothèque glut.
+
+    \begin{table}[!h]
+  \begin{center}
+    \begin{tiny}
+      \begin{tabular}{|l|l|}
+        \hline
+        Valeur                   & Touches\\
+        \hline
+        \verb!GLUT_KEY_F1!       & Fonction F$1$\\
+        \verb!GLUT_KEY_F2!       & Fonction F$2$\\
+        \verb!GLUT_KEY_F3!       & Fonction F$3$\\
+        \verb!GLUT_KEY_F4!       & Fonction F$4$\\
+        \verb!GLUT_KEY_F5!       & Fonction F$5$\\
+        \verb!GLUT_KEY_F6!       & Fonction F$6$\\
+        \verb!GLUT_KEY_F7!       & Fonction F$7$\\
+        \verb!GLUT_KEY_F8!       & Fonction F$8$\\
+        \verb!GLUT_KEY_F9!       & Fonction F$9$\\
+        \verb!GLUT_KEY_F10!      & Fonction F$10$\\
+        \verb!GLUT_KEY_F11!      & Fonction F$11$\\
+        \verb!GLUT_KEY_F12!      & Fonction F$12$\\
+        \verb!GLUT_KEY_LEFT!     & Flèche gauche\\
+        \verb!GLUT_KEY_UP!       & Flèche haut\\
+        \verb!GLUT_KEY_RIGHT!    & Flèche droite\\
+        \verb!GLUT_KEY_DOWN!     & Flèche bas\\
+        \verb!GLUT_KEY_PAGE_UP!  & Page haut\\
+        \verb!GLUT_KEY_PAGE_DOWN!& Page bas\\
+        \verb!GLUT_KEY_HOME!     & Touche home\\
+        \verb!GLUT_KEY_END!      & Touche fin\\
+        \verb!GLUT_KEY_INSERT!   & Touche insertion\\
+        \hline
+      \end{tabular}
+      \end{tiny}
+      \caption{Les touches spéciales dans glut}
+      \label{table:eclairage-touchespec}
+  \end{center}
+    \end{table}
+
+\item[\ref{ossature:glutmainloop}] \apifunc{!}{void}{glutMainLoop}{void} entre dans la boucle de traitement des évènements
+\end{itemize}
+
+Les fonctions dont le suffixe est \verb!Func! sont des callback pour
+gérer les évènements tels que l'appui sur une touche du clavier, le
+mouvement de la souris ou encore le redimensionnement de la
+fenêtre. Les callbacks sont listés dans le tableau~\ref{table:eclairage-callback-glut}.
+\begin{table}[!h]
+  \begin{center}
+    \begin{tiny}
+      \begin{tabular}{|l|l|}
+        \hline
+        CallBacks glut                 & \'Evènement \\
+        \hline
+        \verb!glutDisplayFunc!         & \\ %%Affichage\\
+        \verb!glutOverlayDisplayFunc!  & \\ %%Affichage overlay\\
+        \verb!glutReshapeFunc!         & \\ %%Redessinage de la fenêtre\\
+        \verb!glutKeyboardFunc!        & \\ %%Clavier (touches standards)\\
+        \verb!glutMouseFunc!           & \\ %%Souris\\
+        \verb!glutMotionFunc!          & \\ %%Mouvement de la souris\\
+        \verb!glutPassiveMotionFunc!   & \\
+        \verb!glutVisibilityFunc!      & \\ %%Visibilité\\
+        \verb!glutEntryFunc!           & \\ %%Entrée\\
+        \verb!glutSpecialFunc!         & \\ %%Touches spéciales\\
+        \verb!glutSpaceballMotionFunc! & \\
+        \verb!glutSpaceballRotateFunc! & \\
+        \verb!glutSpaceballButtonFunc! & \\
+        \verb!glutButtonBoxFunc!       & \\
+        \verb!glutDialsFunc!           & \\
+        \verb!glutTabletMotionFunc!    & \\
+        \verb!glutTabletButtonFunc!    & \\
+        \verb!glutMenuStatusFunc!      & \\ %%Menu\\
+        \verb!glutIdleFunc!            & \\ %%Idle\\
+        \verb!glutTimerFunc!           & \\ %%Timer\\
+        \hline
+      \end{tabular}
+    \end{tiny}
+    \caption{Les CallBacks de gestion glut}
+    \label{table:eclairage-callback-glut}
+  \end{center}
+\end{table}
+
+\begin{exo}
+Donner l'utilité de ces callbacks. Programmer un exemple simple pour
+chaque callback à l'aide de l'exemple donné en
+annexe~\ref{label_spheregl}.
+\end{exo}
+
+Remarquer que dans la version originale de GLUT, aucune fonction ne
+permet de quitter la boucle évènementielle proprement. Si vous voulez
+gérer proprement un cas de sortie radicale (la fenêtre est tuée en
+appuyant sur la croix par exemple), il vous faut utiliser la
+fonction \href{http://www.ansi.org/}{ANSI}
+C/C++ \apifunc{!}{int}{atexit}{void (*function)(void)} déclarer
+dans \verb!stdlib.h!. L'implémentation open
+source \href{http://freeglut.sourceforge.net/}{freeglut} dispose de la
+fonction \apifunc{!}{void}{glutLeaveMainLoop}{void} qui permet de quitter
+la boucle de traitement des évènements et donc de reprendre le
+programme après la fonction
+\apifunc{!}{void}{glutMainLoop}{void}.
+
+\begin{program}{Sommets d'une sphère\label{Sommets d'une sphère}}
+   /*
+    * mySphere : dessine une sphere unitaire de slices coupes verticales
+    * et stacks tranches horizontales ; cette fonction utilise des QUADS.
+    */
+   static int melon=20, concombre=10;
+   static void mySphere(int slices, int stacks) {
+     int i,j;
+     float theta, phi, r[2], x[2], y[2], z[2];
+     glBegin(GL_QUADS);
+     for(i = 0; i < concombre; i++) {
+       phi  = -M_PI_2 + i * M_PI / concombre;
+       y[0] = sin(phi);
+       y[1] = sin(phi + M_PI / concombre);
+       r[0] = cos(phi);
+       r[1] = cos(phi + M_PI / concombre);
+       for(j = 0; j < melon; j++) {
+         theta = j * 2.0 * M_PI / melon;
+         x[0] = cos(theta);
+         x[1] = cos(theta + 2.0 * M_PI / melon);
+         z[0] = sin(theta);
+         z[1] = sin(theta + 2.0 * M_PI / melon);
+         glNormal3f(r[0] * x[0], y[0], r[0] * z[0]);
+         glVertex3f(r[0] * x[0], y[0], r[0] * z[0]);
+         \fboxùglNormal3f(r[0] * x[1], y[0], r[0] * z[1]);µ \labelùlineaµ
+         \fboxùglVertex3f(r[0] * x[1], y[0], r[0] * z[1]);µ \labelùlinebµ
+         glNormal3f(r[1] * x[1], y[1], r[1] * z[1]);
+         glVertex3f(r[1] * x[1], y[1], r[1] * z[1]);
+         glNormal3f(r[1] * x[0], y[1], r[1] * z[0]);
+         glVertex3f(r[1] * x[0], y[1], r[1] * z[0]);
+       }
+     }
+     glEnd();
+   }
+\end{program}
+
+Les lignes \ref{linea} et \ref{lineb} du code source~\ref{Sommets
+d'une sphère} permettent de définir un sommet et une normale à ce
+sommet.  Les attributs d'un sommet (la couleur avec \verb!glColor*!,
+la normale avec \verb!glNormal*!, les coordonnées de texture
+avec \verb!glTexCoord*! doivent être définis avant les coordonnées du
+sommet (\verb!glVertex*!). Un exemple fonctionnel se trouve en
+annexe~\ref{label_spheregl}.
+
+\begin{program}{Affichage du monde\label{Affichage du monde}}
+   /*
+    * glutDisplay : calculer une rotation puis une translation dans le repere
+    * MODELVIEW puis dessiner le triangle colore. incrementer l'angle de rotation.
+    */
+    void myDisplay(void) {
+      static float a = 0.0;
+      
+      \fboxùglClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);µ\labelùAffichage:glclearµ
+      \fboxùglLoadIdentity();µ\labelùAffichage:glloadidentityµ
+      \fboxùglTranslatef(0.0f,0.0f,-3.5f);µ\labelùAffichage:gltranslateµ
+      \fboxùglRotatef(a, 0, 1, 0);µ\labelùAffichage:glrotateµ
+      \fboxùglCallList(sphereId);µ\labelùAffichage:glcalllistµ
+      if ( !pause )
+        a += 0.2;
+      \fboxùglutSwapBuffers();µ\labelùAffichage:glutswapbuffersµ
+    }
+\end{program}
+
+\begin{exo} 
+Modifier le programme~\ref{Sommets d'une sphère} pour que la normales au sommet soit perpendiculaire au \verb!GL_QUAD! qu'il définit. Afficher ces normales avec à l'aide d'une primitive \verb!GL_LINE!.
+\end{exo}
+
+\begin{itemize}
+\item[\ref{Affichage:glclear}] \apifunc{!}{void}{glClear}{GLbitfield mask} permet d'effacer les buffers spécifiés par \verb!mask!, les buffers pouvant être effacés sont~:
+   \begin{itemize}
+   \item \verb!GL_COLOR_BUFFER_BIT! le buffer des couleurs
+   \item \verb!GL_DEPTH_BUFFER_BIT! le buffer de profondeur
+   \item \verb!GL_ACCUM_BUFFER_BIT! le buffer d'accumulation
+   \item \verb!GL_STENCIL_BUFFER_BIT! le buffer stencil
+   \end{itemize}
+\item[\ref{Affichage:glloadidentity}] \apifunc{!}{void}{glLoadIdentity}{void} charge la matrice identité 
+$$
+\left(
+\begin{array}{cccc}
+1 & 0 & 0 & 0\\
+0 & 1 & 0 & 0\\
+0 & 0 & 1 & 0\\
+0 & 0 & 0 & 1\\
+\end{array}
+\right)
+$$
+comme matrice de transformation courante, les matrices de transformation peuvent être~:
+      \begin{itemize}
+      \item \verb!GL_MODELVIEW! la matrice de transformation de modélisation--visualisation
+      \item \verb!GL_PROJECTION! la matrice de transformation de projection
+      \item \verb!GL_TEXTURE! la matrice de transformation de texturage
+      \end{itemize}
+\item[\ref{Affichage:gltranslate}] \apifunc{!}{void}{glTranslatef}{GLfloat x, GLfloat y, GLfloat z} multiplie la matrice de transformation courante par la matrice de translation 
+$$
+\left(
+\begin{array}{cccc}
+1 & 0 & 0 & x\\
+0 & 1 & 0 & y\\
+0 & 0 & 1 & z\\
+0 & 0 & 0 & 1\\
+\end{array}
+\right)
+$$
+\item[\ref{Affichage:glrotate}] \apifunc{!}{void}{glRotatef}{GLfloat angle, GLfloat x, GLfloat y, GLfloat z} multiplie la matrice de transformation courante par la matrice de la rotation d'angle \verb!angle! et d'axe passant par l'origine et de vecteur directeur $\vecteur{x}{y}{z}$
+$$
+\left(
+\begin{array}{cccc}
+x^2(1-c)+c & xy(1-c)-zs & xz(1-c)+ys & 0 \\
+yx(1-c)+zs & y^2(1-c)+c & yz(1-c)-xs & 0\\
+xz(1-c)-ys & yz(1-c)+xs & z^2(1-c)+c & 0\\
+0 & 0 & 0 & 1\\
+\end{array}
+\right)
+$$
+où 
+$$
+\left\{
+ \begin{array}{lcl}
+   c & = & cos(angle)\\
+   s & = & sin(angle)\\
+   \end{array}
+\right.$$
+\item[\ref{Affichage:glcalllist}] \apifunc{!}{void}{glCallList}{GLuint list} effectue le rendu de la liste d'affichage \verb!list!
+\end{itemize}
+
+Si dans un exemple, vous ne comprenez pas à quoi sert une fonction, référez-vous à la documentation \href{http://www.opengl.org/sdk/docs/man/}{\opengl} ou \href{http://www.opengl.org/documentation/specs/glut/spec3/spec3.html}{GLUT}
+
+\begin{exo} 
+Modifier le programme~\ref{Sommets d'une sphère} pour que la primitive
+soit un point et que la couleur associée à chaque point soit un niveau
+de gris dépendant des angles \verb!theta! et \verb!phi!. Modifier
+également les paramètres \verb!concombre! et \verb!melon!, constater
+les résultats sur l'affichage (framerate).
+\end{exo}
+
+\begin{exo} 
+Comme vous avez pu le constater, la vitesse de l'animation de
+l'exemple donné en annexe~\ref{label_spheregl} dépend de la puissance
+de votre processeur et de votre carte graphique. Modifier le programme
+pour que la vitesse de l'animation soit réglable par les
+touches \verb!<! et \verb!>!.
+\end{exo}
+
+\begin{exo} 
+Donner la matrice de transformation courante aux différentes étapes 
+du calcul dans l'exemple~\ref{Affichage du monde}.
+\end{exo}
+
+\begin{exo} 
+Vérifier par le calcul que la matrice de rotation donner
+précédement est la bonne.
+\end{exo}
+
+\section{\'Eclairage OpenGL}
+L'éclairage par une ou plusieurs sources lumineuses d'un objet est une
+propagation de photons à des longueurs d'ondes données. Une longueur
+d'onde correspond à une couleur. Chaque source lumineuse émet des
+photons à une longueur d'onde $\lambda$ donnée. L'objet absorbe alors
+une partie des ces photons et en réfléchit une autre à une longueur
+d'onde $\lambda'$ différente. C'est pourquoi~:
+\begin{itemize}
+\item Un objet rouge éclairé par une lumière blanche nous apparaît rouge (!!!)~: la longueur d'onde réfléchie correspond à la couleur rouge.
+\item Un objet rouge éclairé par une lumière verte nous apparaît noire~: la longueur d'onde
+correspondant au vert a été totalement absorbée par l'objet et rien
+quasiment rien n'est réfléchit.
+\end{itemize}
+
+Avec \opengl, le calcul de l'éclairage consiste à calculer un
+pourcentage de chaque composante primaire rouge, verte et bleue
+réfléchie par un objet. Le modèle d'éclairage \opengl est une
+approximation des modèles d'éclairage optique. Il nécessite la
+définition de propriétés de la source lumineuse et de la matière de
+l'objet éclairée.
+
+Les calculs d'éclairage sont effectuées indépendemment sur chaque
+source lumineuse définie et pour chaque composante de couleur R, G et
+B.  Notons que l'éclairage \opengl ne prend pas en compte ni le calcul
+des ombrages ni l'éclairage indirect comme par exemple un spot
+lumineux éclairant directement un miroir qui a son tour éclaire un
+autre objet indirectement.
+
+Des sources lumineuses peuvent être ponctuelles ou directionnelles.
+Pour une source lumineuse ponctuelle, tous les rayons lumineux parte
+de la position de la source. Pour une source lumineuse directionnelle,
+tous les rayons lumineux ont la même direction en tout point de
+l'espace. 
+
+Un paramètre tente de simuler le fait qu'une source lumineuse peut
+provoquer, par réflexion et dispersion, un éclairage qui ne semble
+venir d'aucune direction précise. Ce paramètre est appelé la lumière
+ambiante. Lorsque la source lumineuse est éteinte, cette lumière
+ambiante est désactivée.  En l'absence de source lumineuse, il existe
+dans le modèle d'éclairage \opengl une lumière ambiante globale.
+
+Un objet non éclairé a la faculté d'emettre de la lumière (une
+aiguille de réveil phosphorescente par exemple), ce paramètre est
+appelé composante émissive. Lorsqu'il est éclairé, on lui confère une
+abilité à diffuser et à réfléchir la lumière reçue. Ces deux
+composantes sont appelées composante diffuse et composante spéculaire.
+
+Les paramètres utilisés pour le calcul de l'éclairage d'un objet dans \opengl
+sont donc divisés en quatre composantes~:
+\begin{itemize}
+\item \'Emissive~: la composante émise par la matière dépend de l'objet, 
+les sources lumineuses n'interviennent pas dans son calcul.
+\item Ambiante~: la composante ambiante, on ne sait pas d'où provient
+  la lumière, dépend de la matière et des sources lumineuses.
+\item Diffuse~: la composante diffuse qui provient d'une direction
+  particulière et est dispersée dans toutes les directions. Son calcul
+  dépend de l'objet et des sources lumineuses.
+\item Spéculaire~: la composante spéculaire vient d'une direction
+  particulière et rebondit dans une direction particulière. Son calcul
+  dépend de l'objet et des sources lumineuses.
+\end{itemize}  
+On définit donc des paramètres ambiant, diffus et spéculaire pour les
+objets et pour les sources lumineuses. En plus, chaque objet possède
+un paramètre émissif. \`A celà s'ajoute une composante ambiante
+globale (par exemple à l'aube, lorsque le soleil n'est pas encore
+visible).
+
+Ces paramètres sont définis en terme de composantes rouge, verte et
+bleue comprises entre $0$ et $1$. Pour la lumière, elle correspondent
+à un pourcentage de l'intensité maximale de la couleur primaire. Pour
+les objets, ces composantes correspondent aux proportions réfléchies
+des couleurs primaires. Par exemple, $(1,0.5,0)$ correspond à une
+matière qui réfléchit la totalité de la lumière rouge qu'elle reçoit,
+la moitié de la couleur verte qu'elle reçoit et qui absorbe la
+totalité de la couleur verte qu'elle reçoit.
+
+Dans la suite de cette section, nous détaillons l'initialisation et le
+calcul de chaque composante. Rappelons que les calculs vectoriels et
+en particulier le calcul des normales est primordial pour un calcul
+correct de l'éclairage. Un rappel d'algèbre linéaire est donné au
+chapitre~\ref{chap-algebre}. Les normales définissent la position et
+l'orientation des objets par rapport à la lumière. Une erreur
+courament rencontrée est le positionnement des normales de l'extérieur
+de l'objet vers l'intérieur, ce qui produit des objets non éclairés
+lorsque les calculs sont effectués en mode \verb!GL_FRONT!.
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.48\columnwidth]{exemple_sphere_non_eclairee_normales.jpg}
+  \includegraphics[width=0.48\columnwidth]{exemple_sphere_eclairee_normales.jpg}
+  \caption{Les normales utilisées pour notre polyèdre}
+  \label{eclairage:normale}
+\end{figure}
+
+\begin{exo}
+La figure~\ref{eclairage:normale} montre les normales utilisées dans
+notre exemple. Ces normales sont en fait les normales à la sphère
+idéale approximée par notre polyèdre. Modifier l'exemple donné en
+annexe~\ref{label_spheregl_vbo} pour que les normales utilisées soient~:
+\begin{enumerate}
+\item ,dans un premier programme, pour le sommet d'un quad, la normale au quad
+\item ,dans un second programme, pour un sommet de la sphère, la moyenne des normales aux quatres quad auquels appartient ce sommet.
+\end{enumerate}
+\end{exo}
+
+\subsection{Paramètrage de la matière}
+\paragraph{Composante émissive de la matière}
+Comme dit précédemment, cette composante représente la lumière émise
+par la matière. \apifunc{!}{void}{glMaterialfv}{GLenum face, GLenum
+pname, const GLfloat *params} permet de définir cette composante
+émissive. \verb!pname! est mis à \verb!GL_EMISSION!. \verb!face! prend
+l'une des valeurs \verb!GL_FRONT!, \verb!GL_BACK!
+ou \verb!GL_FRONT_AND_BACK!. \verb!params! pointent vers le tableau
+de \verb!GLfloat! qui définit la couleur émise par la matière. Nous
+noterons cette composante $Mat_{emissive}$.
+
+\paragraph{Composante ambiante}
+Cette composante représente une couleur ambiante qui sera utilisée
+dans le calcul du terme ambiant d'éclairage. \apifunc{!}{void}{glMaterialfv}{GLenum
+face, GLenum pname, const GLfloat *params} permet de définir cette
+composante ambiante. \verb!pname! est mis
+à \verb!GL_AMBIENT!. \verb!face! prend l'une des
+valeurs \verb!GL_FRONT!, \verb!GL_BACK!
+ou \verb!GL_FRONT_AND_BACK!. \verb!params! pointent vers le tableau
+de \verb!GLfloat! qui définit la couleur ambiante de la matière. Nous
+noterons cette composante $Mat_{ambient}$.
+
+\paragraph{Composante diffuse}
+Cette composante représente une couleur diffuse qui sera utilisée dans
+le calcul du terme diffus
+d'éclairage. \apifunc{!}{void}{glMaterialfv}{GLenum face, GLenum
+pname, const GLfloat *params} permet de définir cette composante
+diffuse. \verb!pname! est mis à \verb!GL_DIFFUSE!. \verb!face! prend
+l'une des valeurs \verb!GL_FRONT!, \verb!GL_BACK!
+ou \verb!GL_FRONT_AND_BACK!. \verb!params! pointent vers le tableau
+de \verb!GLfloat! qui définit la couleur diffuse de la matière. Nous
+noterons cette composante $Mat_{diffuse}$.
+
+Notons que l'on peut affecter les mêmes valeurs aux composantes
+ambiante et diffuse de la matière en utilisant un unique appel
+à \verb!glMaterialfv! avec le paramètre \verb!GL_AMBIENT_AND_DIFFUSE!
+au lieu de deux appels avec les paramètres \verb!GL_AMBIENT!
+et \verb!GL_DIFFUSE!.
+
+\paragraph{Composante spéculaire}
+Deux paramètres permettent de paramétrer le calcul du terme
+spéculaire.  La composante spéculaire représente une couleur qui sera
+utilisée dans le calcul du terme spéculaire
+d'éclairage. \apifunc{!}{void}{glMaterialfv}{GLenum face, GLenum
+pname, const GLfloat *params} permet de définir cette composante
+spéculaire. \verb!pname! est mis à \verb!GL_SPECULAR!. \verb!face!
+prend l'une des valeurs \verb!GL_FRONT!, \verb!GL_BACK!
+ou \verb!GL_FRONT_AND_BACK!. \verb!params! pointent vers le tableau
+de \verb!GLfloat! qui définit la couleur spéculaire de la
+matière. Nous noterons cette composante $Mat_{specular}$. De plus, on
+définit un exposant spéculaire. Cet exposant est un flottant de
+type \verb!GLfloat! compris entre $0.$ et $128.$. On le paramètre
+grâce à la fonction \apifunc{!}{void}{glMaterialf}{GLenum face, GLenum
+pname, const GLfloat param} en mettant \verb!pname!
+à \verb!GL_SHININESS! et \verb!param! à la valeur désirée. On note cet
+exposant $Mat_{shininess}$.
+
+Les composantes de la matière peuvent être changées à tout moment
+avant l'envoie des sommets à l'affichage. Si ces paramètres sont
+modifiés souvent, on préfère l'appel à la
+fonction \apifunc{!}{void}{glColorMaterial}{GLenum face, GLenum mode}
+où \verb!mode! est l'un des
+paramètres \verb!GL_EMISSION!, \verb!GL_AMBIENT!, \verb!GL_DIFFUSE!, \verb!GL_SPECULAR!,
+ou \verb!GL_AMBIENT_AND_DIFFUSE!. La couleur du sommet sert alors de
+valeur au paramètre fixé.
+
+
+\subsection{Paramétrage du modèle d'éclairage}
+\paragraph{Composante ambiante globale}
+La composante ambiante globale (existante sans source lumineuse
+activée) est paramétrable grâce à la
+fonction \apifunc{!}{void}{glLightModelfv}{GLenum pname, const GLfloat
+*params} dans laquelle on fixe le paramètre \verb!pname!
+à \verb!GL_LIGHT_MODEL_AMBIENT!. \verb!params! pointe vers un tableau
+de quatre flottants de type \verb!GLfloat! définissant le pourcentage
+de rouge, vert, bleu et alpha de la composante ambiante de l'objet
+affichée en l'absence de source lumineuse. On note cette composante
+$Model_{ambient}$.
+
+\paragraph{Contrôle du calcul}
+Il peut s'avérer utile de calculer séparément le terme spéculaire des
+autres termes, en particulier lorsqu'on applique un texturage. Ce
+contrôle du calcul est effectué par un appel
+à \apifunc{!}{void}{glLightModeliv}{GLenum pname, const GLint *params}
+où \verb!pname! est mis
+à \verb!GL_LIGHT_MODEL_COLOR_CONTROL!. \verb!params[0]! peut avoir
+l'une des deux valeurs suivantes~:
+
+\begin{itemize}
+\item \verb!GL_SEPARATE_SPECULAR_COLOR! le calcul du terme spéculaire est séparé du résultat des autres termes. Le texturage est appliqué à ces autres termes. Le terme spéculaire est finalement ajouté.
+\item \verb!GL_SINGLE_COLOR! le calcul de l'éclairage est effectué en une fois.
+\end{itemize}
+
+\paragraph{Vue locale}
+Lorsqu'on parle de terme spéculaire, on prend souvent l'image de
+l'éclat brillant que provoque la lumière sur une boule de billard. Le
+calcul de ce terme spéculaire dépend de l'angle entre la direction de
+la lumière et une autre direction, la direction de vue. Le paramétrage
+de cette direction de vue est effectuer en appelant \apifunc{!}{void}{glLightModeliv}{GLenum pname, const GLint *params}
+avec \verb!pname! valant \verb!GL_LIGHT_MODEL_LOCAL_VIEWER! et params[0] valant~:
+\begin{itemize}
+\item[$0$] pour que la direction de vue soit parallèle à l'axe des $z$ et dans la direction des $z$ négatifs, la position du sommet dans l'espace de l'obeservateur n'intervient pas,
+\item[$\ne 0$] pour que le calcul soit effectué à partir de l'origine du système de coordonnées de l'observateur.
+\end{itemize}
+
+\paragraph{Face avant et face arrière}                        
+Le calcul de l'éclairage peut être effectuer sur les faces avant et
+sur les faces arrières. Ce paramétrage n'a d'effet que sur l'éclairage
+des polygones.  Il s'effectue grâce
+à \apifunc{!}{void}{glLightModeliv}{GLenum pname, const GLint
+*params}. \verb!pname! est mis
+à \verb!GL_LIGHT_MODEL_TWO_SIDE!. \verb!params[0]!  peut avoir les
+valeurs~:
+\begin{itemize}
+\item[$0$] le calcul de l'éclairage est effectué uniquement sur les faces avant,
+\item[$\ne 0$] le calcul de l'éclairage est également effectué sur les faces arrière.
+\end{itemize}
+Notons que les composantes de matière utilisées pour le calcul de
+l'éclairage sont celles spécifiées avec un \verb!pname!
+valant \verb!GL_BACK! ou \verb!GL_FRONT_AND_BACK! dans le paramétrage
+de la matière vu à la section précédente.
+                        
+\subsection{Paramétrage d'une source lumineuse}
+Les implémentations \opengl faites par les constructeurs doivent
+supporter au minimum $8$ sources lumineuses. Le nombre exact de
+sources lumineuses supportées est \verb!GL_MAX_LIGHTS!. On paramètre
+une source lumineuse \verb!GL_LIGHTi! où \verb!i! varie de \verb!0!
+à \verb!GL_MAX_LIGHTS-1!. 
+
+Le paramétrage d'une source lumineuse s'effectue avec la
+fonction \apifunc{!}{void}{glLightfv}{GLenum light, GLenum pname,
+const GLfloat *params}. Les paramètres peuvent prendre les valeurs
+suivantes~:
+\begin{itemize}
+\item \verb!light! \verb!GL_LIGHTi! avec \verb!i! entre \verb!0! et \verb!i!
+\item \verb!pname! \verb!GL_AMBIENT!, \verb!GL_DIFFUSE!, \verb!GL_SPECULAR!, \verb!GL_POSITION!, \verb!GL_SPOT_CUTOFF!, \verb!GL_SPOT_DIRECTION!, \verb!GL_SPOT_EXPONENT!, \verb!GL_CONSTANT_ATTENUATION!, \verb!GL_LINEAR_ATTENUATION! ou \verb!GL_QUADRATIC_ATTENUATION!
+\end{itemize}
+
+\paragraph{Composante ambiante}
+On met \verb!pname! à \verb!GL_AMBIENT!. \verb!params! est un tableau
+de $4$ flottants de type \verb!GLfloat! compris entre $0$ et $1$
+définissant le pourcentage de la couleur ambiante de la matière qui
+intervient dans le calcul de l'éclairage. On note cette composante
+$Li_{ambient}$.
+
+\paragraph{Composante diffuse}
+On met \verb!pname! à \verb!GL_DIFFUSE!. \verb!params! est un tableau
+de $4$ flottants de type \verb!GLfloat! compris entre $0$ et $1$
+définissant le pourcentage de la couleur diffuse de la matière qui
+intervient dans le calcul de l'éclairage. On note cette composante
+$Li_{diffuse}$.
+
+\paragraph{Composante spéculaire}
+On met \verb!pname! à \verb!GL_SPECULAR!. \verb!params! est un tableau
+de $4$ flottants de type \verb!GLfloat! compris entre $0$ et $1$
+définissant le pourcentage de la couleur spéculaire de la matière qui
+intervient dans le calcul de l'éclairage. On note cette composante
+$Li_{specular}$.
+
+\paragraph{Position de la source lumineuse}
+On met \verb!pname! à \verb!GL_POSITION!. \verb!params! est un tableau
+de $4$ flottants de type \verb!GLfloat!. Il correspond aux coordonnées
+homogènes de la source lumineuse dans le repère objet. La position est
+transformée par la matrice de visualisation--modélisation lors de
+l'appel à \verb!glLight! et est stockée dans l'espace de
+l'observateur. Si la coordonnée $w$ est nulle, la source lumineuse est
+considérée comme directionnelle. L'atténuation est désactivée et le
+calcul de l'éclairage tient compte de la direction d'éclairage, pas de
+la position de la source. Sinon, le calcul de l'éclairage est basé sur
+la position de la lumière dans le repère de l'observateur et
+l'atténuation est activée. La position par défaut est $(0,0,1,0)$,
+définissant ainsi un éclairage directionnel parallèle à l'axe des $z$
+et dans la direction des $z$ négatifs. On note cette position
+$Li_{pos}$.
+
+\paragraph{Direction d'éclairage du spot}
+On met \verb!pname! à \verb!GL_SPOT_DIRECTION!. \verb!params! est un
+tableau de $3$ flottants de type \verb!GLfloat!. Cette direction est
+donnée dans le repère objet et est transformée par la sous-matrice
+$3x3$ de la matrice de modélisation--visualisation à l'appel
+de \verb!glLight! et est stocké dans le repère de l'obervateur. Elle
+est utilisée dans le calcul de l'éclairage uniquement lorsque le cône
+d'éclairage est différent de $180$ degrés. On note cette direction
+$Li_{dir}$.
+
+\paragraph{Exposant du spot}
+On met \verb!pname! à \verb!GL_SPOT_EXPONENT!. \verb!params[0]! est un
+flottant de type \verb!GLfloat! définissant l'intensité de
+distribution de la lumière. Les valeurs acceptées sont comprises entre
+$0$ et $128$. L'intensité est atténuée par le cosinus de l'angle entre
+la direction de la lumière et la direction définie de la source
+lumineuse au sommet éclairé élevé à la puissance de cet exposant. Plus
+l'exposant est elevé, plus l'éclairage est focalisé (indépendament du
+cutoff). La valeur par défaut est 0, ce qui produit un éclairage
+uniforme. On note cet exposant $Li_{exp}$.
+                    
+\paragraph{Cône d'éclairage du spot}
+On met \verb!pname! à \verb!GL_SPOT_CUTOFF!. \verb!params[0]! est un
+flottant de type \verb!GLfloat! définissant l'angle d'éclairage. Cet
+angle définit le cône d'éclairage. Lorsque le sommet est à l'intérieur
+du cône, il est éclairé. Lorsque le sommet est à l'extérieur du cône,
+le sommet n'est pas éclairé. Seules des valeurs comprises entre $0$ et
+$90$ degrés, ainsi que la valeur spéciale $180$ sont acceptées. On
+note cet angle $Li_{cutoff}$.
+
+\paragraph{Atténuation constante, linéaire et quadratique}
+On met \verb!pname!\\
+à \verb!GL_CONSTANT_ATTENUATION!, \verb!GL_LINEAR_ATTENUATION!
+ou\\ \verb!GL_QUADRATIC_ATTENUATION!. \verb!params[0]! est un flottant
+de type \verb!GLfloat! définissant l'atténuation. Seules des valeurs
+non négatives sont acceptées. Si la lumière est ponctuelle, son
+intensité est atténuée par l'inverse de la somme du facteur constant,
+du facteur linéaire multiplié par la distance lumière--sommet et du
+facteur quadratique multiplié par le carré de la distance
+lumière--sommet. Les valeurs initiales sont $(1,0,0)$, ce qui produit
+un éclairage non atténué. On note ces atténuation $ki_{cte}$,
+$ki_{lin}$ et $ki_{quad}$.
+
+\subsection{Contribution d'une source lumineuse au calcul de l'éclairage}
+La figure~\ref{eclairage:eclairage-schema} récapitule les éléments géométriques nécessaires pour
+comprendre le calcul de l'éclairage.
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.9\columnwidth]{eclairage-1.pdf}
+  \caption{Les différents éléments géométriques intervenant dans le calcul de l'éclairage~: $Li_{pos}$ position de la source lumineuse, $\vec{Li_{dir}}$ direction de la lumière, $Li_{cutoff}$ angle du cône d'éclairage, $\vec{v}$ vecteur unitaire de la source lumineuse au sommet, $\vec{L}$ vecteur unitaire du sommet à la source lumineuse, $\vec{V}$ vecteur unitaire de l'observateur au sommet, $d$ distance entre la source lumineuse et le sommet, $\vec{n}$ le vecteur normal à la surface au sommet}
+  \label{eclairage:eclairage-schema}
+\end{figure}
+
+On note $A$ le facteur d'atténuation, $S$ l'effet spotlight,
+$T_{ambient}$ le terme ambiant, $T_{diffuse}$ le terme diffus et
+$T_{specular}$ le terme spéculaire. On note $d$ la distance de la
+source lumineuse au sommet et $\vec{v}$ le vecteur unitaire de la
+source lumineuse au sommet. $\vec{Li_{dir}}$ est la direction
+d'éclairage.
+
+La contribution de la source lumineuse est donnée par~:
+$$
+A \times S \times ( T_{ambient} + T_{diffuse} + T_{specular} )
+$$
+
+Le calcul de chacun des termes précédents est différent suivant que la
+source lumineuse est directionnelle ou ponctuelle (cône
+d'illumination ou omnidirectionnelle).
+
+\paragraph{Calcul de l'atténuation $A$}
+$$
+A = \left\{
+    \begin{array}{ll}
+    \frac{1}{ki_{cte}+ki_{lin}d+ki_{quad}d^2} & \mbox{si la source est un spot} \\        
+    1                                       & \mbox{si la source est directionnelle, i.e. $Li_{cutoff}=180$}\\
+    \end{array}
+    \right.
+$$
+
+\paragraph{Calcul de l'effet du Spot de lumière $S$}
+$$
+  S = 
+\left\{
+\begin{array}{ll}
+1                                              & \mbox{si on n'a pas de spot, i.e. $Li_{cutoff}=180$} \\
+0                                              & \mbox{si le sommet est à l'extérieur du cône}\\
+max(\vec{v}.\vec{Li_{dir}},0)^{Li_{exp}} & \mbox{sinon}
+\end{array}
+\right.
+$$
+
+\paragraph{Le sommet est-il dans le cône d'éclairage ?}
+$$
+\left\{
+\begin{array}{ll}
+\mbox{le sommet est hors du cône si } & max(\vec{v}.\vec{Li_{dir}},0) < cos(Li_{cutoff})\\
+\mbox{le sommet est dans le cône si } & max(\vec{v}.\vec{Li_{dir}},0) \ge cos(Li_{cutoff})\\
+\end{array}
+\right.
+$$
+
+
+\paragraph{Terme ambiant}
+$$
+T_{ambiant} = Li_{ambiant} \times Mat_{ambiant}
+$$
+
+\paragraph{Terme diffus}
+Définissons le vecteur unitaire $\vec{L}$ du sommet à la source
+lumineuse ($\vec{L}=-\vec{v}$) et $\vec{n}$ le vecteur unitaire
+normale à l'objet au sommet éclairé.
+$$
+T_{diffuse} = (max(\vec{L}.\vec{n},0)) \times Li_{diffuse} \times Mat_{diffuse}
+$$
+
+\paragraph{Terme spéculaire}
+On note $\vec{V}$ le vecteur unitaire du sommet à l'observateur (viewpoint).
+On définit le vecteur $\vec{S}$ par~:
+$$
+\begin{array}{ll}
+\vec{S} = &\left\{
+           \begin{array}{ll}
+             \vec{L} + \vec{V} & \mbox{si le mode de vue locale est mis}\\
+             \vec{L} + (0,0,1) & \mbox{sinon}\\
+	   \end{array}
+           \right.\\
+  \end{array}
+$$
+On considère alors le vecteur unitaire de direction $\vec{S}$~:
+$$
+\vec{s} = \frac{\vec{S}}{\|\vec{S}\|}
+$$
+
+Le terme spéculaire est alors défini par~:
+$$
+T_{specular} = 
+\left\{
+\begin{array}{ll}
+0              & \mbox{si $\vec{L}.\vec{n} \le 0$}\\
+(max(\vec{s}.\vec{n},0))^{Mat_{shininess}} \times Li_{specular} \times Mat_{specular} & \mbox{sinon}
+\end{array}
+\right.
+$$
+
+\subsection{Le calcul de l'éclairage}
+La formule permettant de calculer la couleur d'un sommet éclairé est donnée par~:
+$$
+\begin{array}{c}
+  Mat_{emissive}\\
+  +\\
+  Model_{ambient} \times Mat_{ambient}\\
+  +\\
+%  \sum_{i=0}^{i=\verb!GL_MAX_LIGHTS!-1} {\frac{1}{ki_{cte}+ki_{lin}d+ki_{quad}d^2} \times S_i \times Li_{ambient} \times Mat_{ambient}}\\
+  \sum_{i=0}^{i=\verb!GL_MAX_LIGHTS!-1} { \left(
+  A_i \times S_i \times \left\{
+  \begin{array}{c}
+  Li_{ambient} \times Mat_{ambient}\\
+  +\\
+  max(\vec{L}.\vec{n},0) \times Li_{diffuse} \times Mat_{diffuse}\\
+  +\\
+  max(\vec{s}.\vec{n},0)^{Mat_{shininess}} \times Li_{specular} \times Mat_{specular}
+  \end{array}
+  \right\}
+\right)
+}
+\end{array}
+$$
+
+\subsection{Exemple de la sphère}
+Nous nous basons sur l'exemple précédent pour afficher une sphère
+éclairée. La première modfication que nous apportons à notre précédent
+exemple est l'utilisation de vertex array à la place d'une liste
+d'affichage. La construction de la sphère est faite par le
+programme~\ref{Création des vertex array de la sphère}.  L'affichage
+du vertex array est effectué par le programme~\ref{Affichage du vertex array de la sphère}.
+La figure~\ref{fig-eclairage-3} montre des
+captures de ce programme.
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.3\columnwidth]{exemple_sphere_non_eclairee_va.jpg}
+  \includegraphics[width=0.3\columnwidth]{exemple_sphere_eclairee_va_flat.jpg}
+  \includegraphics[width=0.3\columnwidth]{exemple_sphere_eclairee_va_smooth.jpg}
+  \caption{Sphère à l'aide d'un vertex array. De gauche à droite~:  non éclairée rouge, éclairée en flat shading, éclairée en smooth shading.}
+  \label{fig-eclairage-3}
+\end{figure}
+
+\begin{program}{Création des vertex array de la sphère\label{Création des vertex array de la sphère}}
+   int initSphere ( int slices, int stacks ) {
+     int l_iErr = SUCCESS;
+
+     \fboxùFREE(sphereVertex);µ\labelùvertexarray:free1µ
+     \fboxùFREE(sphereNormal);µ\labelùvertexarray:free2µ
+     \fboxùFREE(sphereColor);µ\labelùvertexarray:free3µ
+
+     /* Calcul de nombre de quads et de sommets */
+     nbquads    = concombre * melon;
+     nbvertices = nbquads * 4;
+
+     /* Allocation de 3 GLfloat par sommet */
+     sphereVertex = malloc ( 3 * nbvertices * sizeof *sphereVertex );
+     /* Allocation de 3 GLfloat par normale */
+     sphereNormal = malloc ( 3 * nbvertices * sizeof *sphereNormal );
+     /* Allocation de 3 GLfloat par couleur */
+     sphereColor = malloc ( 3 * nbvertices * sizeof *sphereColor );
+
+     if ( sphereVertex == NULL
+          || sphereNormal == NULL
+          || sphereColor  == NULL ) {
+       FREE(sphereVertex);
+       FREE(sphereNormal);
+       FREE(sphereColor);
+       l_iErr = ERROR_NOMEMORY;
+     }
+  
+     /* Remplissage de nos tableaux */
+     if ( l_iErr == SUCCESS ) {
+       int i,j;
+       float theta, phi, r[2], x[2], y[2], z[2];
+       unsigned long indexn = 0;
+       unsigned long indexv = 0;
+       unsigned long indexc = 0;
+
+       for(i = 0; i < concombre; i++) {
+         phi  = -M_PI_2 + i * M_PI / concombre;
+         y[0] = sin(phi);
+         y[1] = sin(phi + M_PI / concombre);
+         r[0] = cos(phi);
+         r[1] = cos(phi + M_PI / concombre);
+         for(j = 0; j < melon; j++) {
+	   theta = j * 2.0 * M_PI / melon;
+	   x[0] = cos(theta);
+	   x[1] = cos(theta + 2.0 * M_PI / melon);
+	   z[0] = sin(theta);
+	   z[1] = sin(theta + 2.0 * M_PI / melon);
+
+	   /* les 4 sommets du quad :
+	    *  M       M
+	    *   +------+
+	    *   |      |
+	    *   |      |
+	    *   |      |
+	    *   +------+
+	    *   M      M
+	    */
+           /* 1er sommet */
+           sphereNormal[indexn++] = r[0] * x[0];\labelùvertexarray:sommetdebutµ
+           sphereNormal[indexn++] = y[0];
+           sphereNormal[indexn++] = r[0] * z[0];
+           sphereVertex[indexv++] = r[0] * x[0];
+           sphereVertex[indexv++] = y[0];
+           sphereVertex[indexv++] = r[0] * z[0];
+           sphereColor[indexc++]  = 1; /* composante de couleur Rouge */
+           sphereColor[indexc++]  = 0; /* composante de couleur Verte */
+           sphereColor[indexc++]  = 0; /* composante de couleur Bleue */\labelùvertexarray:sommetfinµ
+           
+           /* 2eme sommet */
+	   sphereNormal[indexn++] = r[0] * x[1];
+	   sphereNormal[indexn++] = y[0];
+	   sphereNormal[indexn++] = r[0] * z[1];
+           sphereVertex[indexv++] = r[0] * x[1];
+           sphereVertex[indexv++] = y[0];
+           sphereVertex[indexv++] = r[0] * z[1];
+           sphereColor[indexc++]  = 1; /* composante de couleur Rouge */
+           sphereColor[indexc++]  = 0; /* composante de couleur Verte */
+           sphereColor[indexc++]  = 0; /* composante de couleur Bleue */
+           
+           /* 3eme sommet */
+           sphereNormal[indexn++] = r[1] * x[1];
+           sphereNormal[indexn++] = y[1];
+           sphereNormal[indexn++] = r[1] * z[1];
+           sphereVertex[indexv++] = r[1] * x[1];
+           sphereVertex[indexv++] = y[1];
+           sphereVertex[indexv++] = r[1] * z[1];
+           sphereColor[indexc++]  = 1; /* composante de couleur Rouge */
+           sphereColor[indexc++]  = 0; /* composante de couleur Verte */
+           sphereColor[indexc++]  = 0; /* composante de couleur Bleue */
+           
+           /* 4eme sommet */
+           sphereNormal[indexn++] = r[1] * x[0];
+           sphereNormal[indexn++] = y[1];
+           sphereNormal[indexn++] = r[1] * z[0];
+           sphereVertex[indexv++] = r[1] * x[0];
+           sphereVertex[indexv++] = y[1];
+           sphereVertex[indexv++] = r[1] * z[0];
+           sphereColor[indexc++]  = 1; /* composante de couleur Rouge */
+           sphereColor[indexc++]  = 0; /* composante de couleur Verte */
+           sphereColor[indexc++]  = 0; /* composante de couleur Bleue */
+         }
+       }
+     }
+     return l_iErr;
+   }
+\end{program}
+
+\begin{itemize}
+\item[de~\ref{vertexarray:free1} à~\ref{vertexarray:free3}] efface les précédents tableaux le cas échéant,
+\item[de~\ref{vertexarray:sommetdebut} à~\ref{vertexarray:sommetfin}] le premier sommet d'un quad est défini, on fixe la couleur à la couleur rouge, viennent ensuite les autres sommets,
+\end{itemize}
+
+\begin{program}{Affichage du vertex array de la sphère\label{Affichage du vertex array de la sphère}}
+   /*
+    * myDisplay : calculer une rotation puis une translation dans le repere
+    * MODELVIEW puis dessiner le triangle colore. incrementer l'angle de rotation.
+    */
+   static void myDisplay(void) {
+     static float a = 0.0;
+   
+     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+     glLoadIdentity();
+     glTranslatef(0.0f,0.0f,-3.5f);
+     glRotatef(a, 0, 1, 0);
+
+     \fboxùglEnableClientState ( GL_VERTEX_ARRAY );µ\labelùvertexarray:vaµ
+     \fboxùglEnableClientState ( GL_COLOR_ARRAY );µ\labelùvertexarray:caµ
+     \fboxùglEnableClientState ( GL_NORMAL_ARRAY );µ\labelùvertexarray:naµ
+
+     \fboxùglColorPointer  ( 3, GL_FLOAT, 0, sphereColor );µ\labelùvertexarray:cpµ
+     \fboxùglNormalPointer ( GL_FLOAT, 0, sphereNormal );µ\labelùvertexarray:npµ
+     \fboxùglVertexPointer ( 3, GL_FLOAT, 0, sphereVertex );µ\labelùvertexarray:vpµ
+
+     \fboxùglDrawArrays ( GL_QUADS, 0, nbvertices );µ\labelùvertexarray:drawµ
+
+     \fboxùglDisableClientState ( GL_VERTEX_ARRAY );µ\labelùvertexarray:vaeµ
+     \fboxùglDisableClientState ( GL_COLOR_ARRAY );µ\labelùvertexarray:caeµ
+     \fboxùglDisableClientState ( GL_NORMAL_ARRAY );µ\labelùvertexarray:naeµ
+
+     if(!pause)
+       a += 0.2;
+     glutSwapBuffers();
+   }
+\end{program}
+
+\begin{itemize}
+\item[\ref{vertexarray:ca},\ref{vertexarray:na},\ref{vertexarray:va}] \apifunc{!}{void}{glEnableClientState}{GLenum cap} 
+active une capacité côté client parmis~:
+       \begin{itemize}
+       \item \verb!GL_COLOR_ARRAY! active la couleur
+       \item \verb!GL_EDGE_FLAG_ARRAY! 
+       \item \verb!GL_FOG_COORD_ARRAY!
+       \item \verb!GL_INDEX_ARRAY!
+       \item \verb!GL_NORMAL_ARRAY! active les normales
+       \item \verb!GL_SECONDARY_COLOR_ARRAY! active la couleur secondaire
+       \item \verb!GL_TEXTURE_COORD_ARRAY! active les coordonnées de texture
+       \item \verb!GL_VERTEX_ARRAY! active les coordonnées de sommet
+       \end{itemize}
+\item[\ref{vertexarray:cp}] \apifunc{!}{void}{glColorPointer}{GLint size, GLenum type, GLsizei stride, const GLvoid *pointer}
+\item[\ref{vertexarray:np}] \apifunc{!}{void}{glNormalPointer}{GLenum type, GLsizei stride, const GLvoid *pointer}
+\item[\ref{vertexarray:vp}] \apifunc{!}{void}{glVertexPointer}{GLint size, GLenum type, GLsizei stride, const GLvoid *pointer}
+\item[\ref{vertexarray:draw}] \apifunc{!}{void}{glDrawArrays}{GLenum mode, GLint first, GLsizei count}
+\item[\ref{vertexarray:vae},\ref{vertexarray:nae},\ref{vertexarray:cae}] \apifunc{!}{void}{glDisableClientState}{GLenum cap} désactive une capacité côté client parmis~:
+       \begin{itemize}
+       \item \verb!GL_COLOR_ARRAY! désactive la couleur
+       \item \verb!GL_EDGE_FLAG_ARRAY! 
+       \item \verb!GL_FOG_COORD_ARRAY!
+       \item \verb!GL_INDEX_ARRAY!
+       \item \verb!GL_NORMAL_ARRAY! désactive les normales
+       \item \verb!GL_SECONDARY_COLOR_ARRAY! désactive la couleur secondaire
+       \item \verb!GL_TEXTURE_COORD_ARRAY! désactive les coordonnées de texture
+       \item \verb!GL_VERTEX_ARRAY! désactive les coordonnées de sommet
+       \end{itemize}
+\end{itemize}
+
+
+%% \defverb\GLLIGHTMODELAMBIENT!GL_LIGHT_MODEL_AMBIENT!
+%% \defverb\GLAMBIENT!GL_AMBIENT!
+%% \defverb\glMaterial!glMaterial!
+%% \defverb\GLCONSTANTATTENUATION!GL_CONSTANT_ATTENUATION!
+%% \defverb\GLLINEARATTENUATION!GL_LINEAR_ATTENUATION!
+%% \defverb\GLQUADRATICATTENUATION!GL_QUADRATIC_ATTENUATION!
+%% \defverb\GLSPOTCUTOFF!GL_SPOT_CUTOFF!
+%% \defverb\GLSPOTDIRECTION!GL_SPOT_DIRECTION!
+%% \defverb\GLSPOTEXPONENT!GL_SPOT_EXPONENT!
+%% \defverb\GLSHININESS!GL_SHININESS!
+%% \defverb\GLLIGHTMODELLOCALVIEWER!GL_LIGHT_MODEL_LOCAL_VIEWER!
+
+\apifunc{!}{void}{glEnable}{GLenum cap} et \apifunc{!}{void}{glEnable}{GLenum cap} 
+permettent d'activer et désactiver de nombreuses
+fonctionnalités \opengl. Les fonctionnalités (dés)activables sont données dans les tableaux~\ref{annexe:glenable}.
+
+\paragraph{Exemples d'éclairages}
+La figure~\ref{eclairage:ambient} représente la même scène dans
+laquelle seule la composante ambiante globale et la composante
+ambiante de la matière sont activées (aucune source lumineuse n'est
+activée).
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.30\columnwidth]{exemple_sphere_eclairee_ambientglobal-ag0001-ma0202021.jpg}
+  \includegraphics[width=0.30\columnwidth]{exemple_sphere_eclairee_ambientglobal-ag0202021-ma1111.jpg}
+  \includegraphics[width=0.30\columnwidth]{exemple_sphere_eclairee_ambientglobal-ag1111-ma0202021.jpg}\\
+  \includegraphics[width=0.30\columnwidth]{exemple_sphere_eclairee_ambientglobal-ag0202021-ma0202021.jpg}
+  \includegraphics[width=0.30\columnwidth]{images/exemple_sphere_eclairee_ambientglobal-ag04001-ma0202021.jpg}
+  \includegraphics[width=0.30\columnwidth]{exemple_sphere_eclairee_ambientglobal-ag1111-ma1111.jpg}
+  \caption{Différents paramétrages pour la composante ambiante globale et la composante ambiante de la matière -- En haut, de gauche à droite~: $Mat_{ambient}=(0.2,0.2,0.2,1)$ $Model_{ambient}=(0,0,0,1)$, $Mat_{ambient}=(1,1,1,1)$ $Model_{ambient}=(0.2,0.2,0.2,1)$, $Mat_{ambient}=(0.2,0.2,0.2,1)$ $Model_{ambient}=(1,1,1,1)$. En bas, de gauche à droite~: $Mat_{ambient}=(0.2,0.2,0.2,1)$ $Model_{ambient}=(0.2,0.2,0.2,1)$, $Mat_{ambient}=(0.2,0.2,0.2,1)$ $Model_{ambient}=(0.4,0,0,1)$, $Mat_{ambient}=(1,1,1,1)$ $Model_{ambient}=(1,1,1,1)$}
+  \label{eclairage:ambient}
+\end{figure}
+
+La figure~\ref{eclairage:emissive} montre une sphère dont seule la
+composante émissive est activée.
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.48\columnwidth]{exemple_sphere_eclairee_emission0202021.jpg}
+  \includegraphics[width=0.48\columnwidth]{exemple_sphere_eclairee_emission1111.jpg}
+  \caption{Différents paramétrages pour la composante émissive de la matière -- à gauche~: $Mat_{shininess}=(0.2,0.2,0.2,1)$. \`A droite, $Mat_{shininess}=(1,1,1,1)$ }
+  \label{eclairage:emissive}
+\end{figure}
+
+\begin{exo}
+Modifier les paramètres du modèle d'éclairage, de la matière et de la
+source lumineuse pour vous familiarisez avec l'utilisation de
+l'éclairage. Ajouter d'autre source lumineuse à la scène.
+\end{exo}
+
+\begin{exo}
+Donner les conditions pour que le terme spéculaire soit maximal.
+\end{exo}
+
+\begin{exo}
+Un oeil averti aura tout de suite remarqué que l'éclairage sur la
+figure~\ref{fig-eclairage-3} présentent des artefactes aux niveaux des
+arêtes des quads qui permettent d'approximer la sphère. En effet, ces
+arêtes paraissent beaucoup plus éclairées qu'elles ne le devraient. La
+raison en est que chaque arête appartient à deux quads, ce qui induit
+une intensité erronée sur ces arêtes. Modifier le modèle
+d'approximation de la sphère pour que chaque arête ne soit affichée
+qu'une seule et unique fois. Vous pourrez par exemple utiliser des
+primitives \verb!GL_QUAD_STRIP! ou \verb!GL_TRIANGLE_STRIP!.
+\end{exo}
+
+La figure~\ref{eclairage:ponctuelle} montre une sphère éclairée par
+une source ponctuelle.
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.50\columnwidth]{exemple_sphere_non_eclairee_ponctuelle.jpg}\\
+  \includegraphics[width=0.50\columnwidth]{exemple_sphere_eclairee_ponctuelle_sanslight.jpg}\\
+  \includegraphics[width=0.50\columnwidth]{exemple_sphere_eclairee_ponctuelle.jpg}
+  \caption{Sphère éclairée par une source ponctuelle - De haut en bas~: la sphère avec l'éclairage désactivé, la sphère avec l'éclairage activé mais la source 0 désactivée et la sphère avec l'éclairage activé et la source 0 activée.}
+  \label{eclairage:ponctuelle}
+\end{figure}
+

@@ -1,0 +1,146 @@
+% Written by DVItoMP, Version 1.003/color (Web2C 7.5.7)
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("sur",_n0,1.00000,0.0000,0.0000,);
+_s("f",_n0,1.00000,17.7769,0.0000,);
+_s("ace",_n0,1.00000,24.8234,0.0000,);
+setbounds _p to (0,-2.3246)--(41.4317,-2.3246)--
+ (41.4317,8.3022)--(0,8.3022)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("S",_n0,1.00000,0.0000,0.0000,);
+_s("ommet",_n0,1.00000,7.8953,0.0000,);
+setbounds _p to (0,0.0000)--(43.6539,0.0000)--
+ (43.6539,8.1694)--(0,8.1694)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("Li",_n0,1.00000,0.0000,0.0000,);
+_n1="lmmi9";
+_s("pos",_n1,1.00000,11.9579,-1.7933,);
+setbounds _p to (0,-3.5367)--(25.8360,-3.5367)--
+ (25.8360,8.1694)--(0,8.1694)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("~",_n0,1.00000,8.5531,3.0220,);
+_s("Li",_n0,1.00000,0.0000,0.0000,);
+_n1="lmmi9";
+_s("dir",_n1,1.00000,11.9579,-2.1088,);
+setbounds _p to (0,-2.1088)--(24.7982,-2.1088)--
+ (24.7982,11.5434)--(0,11.5434)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("Li",_n0,1.00000,0.0000,0.0000,);
+_n1="lmmi9";
+_s("cutof",_n1,1.00000,11.9579,-2.1088,);
+_s("f",_n1,1.00000,34.4876,-2.1088,);
+setbounds _p to (0,-3.8522)--(40.4340,-3.8522)--
+ (40.4340,8.1694)--(0,8.1694)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("~",_n0,1.00000,-0.4767,0.0000,);
+_s("v",_n0,1.00000,0.0000,0.0000,);
+setbounds _p to (0,0.0000)--(6.0882,0.0000)--
+ (6.0882,8.5214)--(0,8.5214)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("~",_n0,1.00000,-0.3521,0.0000,);
+_s("n",_n0,1.00000,0.0000,0.0000,);
+setbounds _p to (0,0.0000)--(6.9876,0.0000)--
+ (6.9876,8.5214)--(0,8.5214)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("~",_n0,1.00000,0.4615,3.0220,);
+_s("L",_n0,1.00000,0.0000,0.0000,);
+_n2="rm-lmr12";
+_s("=",_n2,1.00000,11.2853,0.0000,);
+_n3="lmsy10";
+_s(char0,_n3,1.20000,23.7110,0.0000,);
+_s("~",_n0,1.00000,32.5328,0.0000,);
+_s("v",_n0,1.00000,33.0095,0.0000,);
+setbounds _p to (0,-0.9963)--(39.0977,-0.9963)--
+ (39.0977,11.5434)--(0,11.5434)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("O",_n0,1.00000,0.0000,0.0000,);
+_s("bser",_n0,1.00000,9.2712,0.0000,);
+_s("v",_n0,1.00000,30.7883,0.0000,);
+_s("ateur",_n0,1.00000,36.8765,0.0000,);
+setbounds _p to (0,0.0000)--(64.9369,0.0000)--
+ (64.9369,8.3022)--(0,8.3022)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("~",_n0,1.00000,0.8669,3.0220,);
+_s("V",_n0,1.00000,0.0000,0.0000,);
+setbounds _p to (0,0.0000)--(9.4257,0.0000)--
+ (9.4257,11.5434)--(0,11.5434)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("~",_n0,1.00000,1.0772,3.0220,);
+_s("S",_n0,1.00000,0.0000,0.0000,);
+setbounds _p to (0,0.0000)--(7.8953,0.0000)--
+ (7.8953,11.5434)--(0,11.5434)--cycle;
+_p endgroup
+mpxbreak
+begingroup save _p,_r,_s,_n; picture _p; _p=nullpicture;
+string _n[];
+vardef _s(expr _t,_f,_m,_x,_y)(text _c)=
+  addto _p also _t infont _f scaled _m shifted (_x,_y) _c; enddef;
+_n0="lmmi12";
+_s("d",_n0,1.00000,0.0000,0.0000,);
+setbounds _p to (0,0.0000)--(6.0827,0.0000)--
+ (6.0827,8.3022)--(0,8.3022)--cycle;
+_p endgroup
+mpxbreak

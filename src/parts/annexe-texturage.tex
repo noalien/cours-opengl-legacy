@@ -1,0 +1,386 @@
+\section{Texturage d'un rectangle}
+\begin{program}{Texturage\label{annexe-texturage}}
+\fboxù# include "texture.h"µ\labelùtexturage:includetextureµ
+\fboxù# include "../common/myimage.h"µ\labelùtexturage:includeimageµ
+GLint  dispnorm=0;
+GLuint texture;
+
+GLvoid 
+GLIdle ( GLvoid ) {
+  glutPostRedisplay ( );
+  return;
+}
+
+GLvoid
+GLrenderscene ( GLvoid ) {
+  glPushMatrix ( );
+  \fboxùglBegin ( GL_QUADS );µ\labelùtexturage:glbeginµ { 
+    \fboxùglTexCoord2f ( 0., 0. );µ\labelùtexturage:texcoordµ
+    \fboxùglVertex3f  ( -1., -1., -1. );µ\labelùtexturage:coordµ
+    glTexCoord2f ( 1., 0. );
+    glVertex3f  ( 1., -1., -1. );
+    glTexCoord2f ( 1., 1. );
+    glVertex3f  ( 1., 1., -1. );
+    glTexCoord2f ( 0., 1. );
+    glVertex3f  ( -1., 1., -1. );
+  }
+  \fboxùglEnd ( );µ\labelùtexturage:glendµ
+  glPopMatrix ( );
+  return;
+}
+
+
+GLvoid 
+GLdisplay ( GLvoid ) {
+  glClear ( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
+  glMatrixMode ( GL_MODELVIEW );
+  glLoadIdentity ( );
+  gluLookAt ( setup.cam.eyex, setup.cam.eyey, setup.cam.eyez, 
+              setup.cam.centerx, setup.cam.centery, setup.cam.centerz, 
+              setup.cam.upx, setup.cam.upy, setup.cam.upz  );
+  glRotatef ( setup.cam.rotx, 1., 0., 0. );
+  glRotatef ( setup.cam.roty, 0., 1., 0. );
+  glColor3f ( 1., 1., 1. );
+  GLrenderscene ( );
+  glColor3f ( 1., 0., 0. );
+  \fboxùGLprintf ( -1., 0.9, "Fps : %f", GLfps ( ) );µ\labelùtexturage:gfprintfµ
+  glFinish ( );
+  glutSwapBuffers();
+  glutPostRedisplay ( );
+  return;
+}
+
+/* On redessine la fenetre */
+GLvoid 
+GLreshape ( GLint largeur, GLint hauteur ) {  
+  /* On definit la fenetre de vue */
+  setup.win.l = largeur;
+  setup.win.h = hauteur;
+  glMatrixMode ( GL_PROJECTION );
+  glLoadIdentity ( );
+  if ( hauteur == 0 ) 
+    setup.cam.aspect = (GLfloat) largeur;
+  else 
+    setup.cam.aspect = (GLfloat)((GLfloat)largeur / (GLfloat)hauteur);
+  gluPerspective ( setup.cam.fovy, setup.cam.aspect, 
+                   setup.cam.near, setup.cam.far );
+  glViewport ( 0., 0., setup.win.l, setup.win.h );
+  return;
+}
+
+GLvoid 
+GLInit ( GLvoid ) {
+  unsigned long j;
+  Image image;
+  unsigned char *src, *dst;
+  unsigned char *buffer;
+  /* Etats de Shading */
+  glShadeModel ( GL_SMOOTH ); /* ou GL_FLAT */
+  glClearColor ( 0.0, 0.0, 0.0, 0.0 );
+  glColor4f    ( 1., 1., 1., 1. );
+  \fboxùglGenTextures ( 1, &texture );µ\labelùtexturage:gentextureµ
+  /* On charge l'image 0 et on la met dans la texture 0 */
+  if  ( ( \fboxùImageloadBmp ( "../datas/normal.bmp",&image)µ ) == 0 ) {\labelùtexturage:imageloadbmpµ
+    info ( "Probleme ../datas/normal.bmp" );
+    exit(0);
+  }
+  src = image.buffer;
+  buffer = malloc ( sizeof(char)*Imagelarg(&image)*Imagehaut(&image)*3);
+  if ( buffer == NULL ) {
+    info ( "probleme memoire" );
+    exit(0);
+  }
+  dst = buffer;
+  for ( j=0; j < 3 * Imagelarg(&image) * Imagehaut(&image) ; j++ ) {
+    *dst = *src;
+    dst += 1;
+    src += 1;
+  }
+  free ( image.buffer );
+  image.buffer = NULL;
+  \fboxùglBindTexture   ( GL_TEXTURE_2D, texture );µ\labelùtexturage:specifiertextureµ
+  \fboxùglTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT );µ\labelùtexturage:repeatsµ
+  \fboxùglTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT );µ\labelùtexturage:repeattµ
+  \fboxùglTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );µ\labelùtexturage:filterminµ
+  \fboxùglTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );µ\labelùtexturage:filtermaxµ
+  \fboxùglTexImage2Dµ \labelùtexturage:specifierimageµ ( GL_TEXTURE_2D, 0, GL_RGB,
+                       Imagelarg(&image), Imagehaut(&image), 
+                       0, GL_RGB, GL_UNSIGNED_BYTE, buffer );
+  free ( buffer );
+  buffer = NULL;
+  /* Etats de profondeur */
+  glClearDepth ( 1.0 );
+  glEnable     ( GL_TEXTURE_2D );
+  glEnable     ( GL_DEPTH_TEST );
+  glEnable ( GL_CULL_FACE );
+  /* On n'affiche que les faces avant */
+  glPolygonMode ( GL_FRONT, GL_FILL );
+  GLcreatetestlist ( );
+  return;
+}
+
+void
+InitGlobals ( void ) {
+  setup = (GLsetup) { 
+    { 0, 10, 10, 512, 512 },/* win.x win.y win.h win.l */
+    { 0., 0., 10.,          /* setup.cam.eyex setup.cam.eyey setup.cam.eyez */
+      0, 0, 0,              /* setup.cam.centerx setup.cam.centery 
+                               setup.cam.centerz */
+      0, 1, 0,              /* setup.cam.upx setup.cam.upy setup.cam.upz */
+      0, 0, 0,              /* setup.cam.rotx  setup.cam.roty setup.cam.rotz */
+      0, 0,                 /* setup.cam.infgx setup.cam.infgy */
+      0, 0,                 /* setup.cam.supdx setup.cam.supdy */
+      30, 1.,               /* setup.cam.fovy setup.cam.aspect */
+      1, 100 } };           /* setup.cam.near setup.cam.far */
+  return;
+}
+
+/* Fonction main */
+int 
+main ( int argc, char **argv ) {
+  InitGlobals ( );
+  glutInit ( &argc, argv );
+  glutInitDisplayMode      ( GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH );
+  glutInitWindowSize       ( setup.win.l, setup.win.h );
+  glutInitWindowPosition   ( setup.win.x, setup.win.y );
+  setup.win.nid = glutCreateWindow ( argv[0] );
+  GLInitKeyboard ( );
+  GLInit ( );
+  glutDisplayFunc  ( GLdisplay );
+  glutReshapeFunc  ( GLreshape );
+  glutKeyboardFunc ( GLKeyboard );
+  glutIdleFunc     ( GLIdle );
+  glutSpecialFunc  ( GLSpecialKeys );
+  glutMouseFunc    ( GLMouse );
+  glutMotionFunc   ( GLMove );
+  glutMainLoop();
+  return 0;
+}
+
+/* Gestion touche */
+GLvoid 
+GLKeyboard ( GLubyte key, GLint x, GLint y ) {
+  int modifier;
+  modifier = glutGetModifiers ( );
+  switch ( modifier ) {
+    case GLUT_ACTIVE_SHIFT:
+    info ( "SHIFT activÃ© avec la touche %d", key );
+    switch ( key ) { 
+      case ESC:
+      GLkeyESC ( );
+      break;
+      default:
+      break;
+    }
+    break;
+    case GLUT_ACTIVE_CTRL:
+    info ( "CTRL activÃ© avec la touche %d", key );
+    switch ( key ) { 
+      case ESC:
+      GLkeyESC ( );
+      break;
+      default:
+      break;
+    }
+    break;
+    case GLUT_ACTIVE_ALT:
+    info ( "ALT activÃ© avec la touche %d", key );
+    switch ( key ) { 
+      case ESC:
+      GLkeyESC ( );
+      break;
+      default:
+      break;
+    }
+    break;
+    default:
+    info ( "Ni shift, ni ctrl, ni alt active" );
+    if ( GLShortcut[key].func == NULL ) 
+      info ( "Touche %d non affectee", key );
+    else 
+      GLShortcut[key].func ( );
+    break;
+  }
+  glutPostRedisplay ();
+  return;
+}
+
+/* Gestion des fleches */
+GLvoid
+GLSpecialKeys ( GLint ak, GLint x, GLint y ) {
+  switch(ak) {
+    case GLUT_KEY_PAGE_UP:
+    setup = (GLsetup) { 
+      {0, 10, 10, 512, 512},/* win.x win.y win.h win.l */
+      {0, 0, 10,            /* setup.cam.eyex setup.cam.eyey setup.cam.eyez */
+	0, 0, 0,            /* setup.cam.centerx setup.cam.centery 
+                               setup.cam.centerz */
+	0, 1, 0,            /* setup.cam.upx setup.cam.upy setup.cam.upz */
+	0, 0, 0,            /* setup.cam.rotx  setup.cam.roty setup.cam.rotz */
+	0, 0,               /* setup.cam.infgx setup.cam.infgy */
+	0, 0,               /* setup.cam.supdx setup.cam.supdy */
+	30, 45.,            /* setup.cam.fovy setup.cam.aspect */
+	1, 100 } };         /* setup.cam.near setup.cam.far */
+    break;
+    default:
+    info ( "Touche %d non affectÃ©e dans %s.", ak, __FUNCTION__ );
+    break;
+  }
+  glutPostRedisplay ( );
+  return;
+}
+
+/* Gestion de la souris */
+GLvoid
+GLMouse ( GLint button, GLint state, GLint x, GLint y ){
+  mouse.xcur = x;
+  mouse.ycur = y;
+  /* bouton gauche enfonce */
+  if ( button == GLUT_LEFT_BUTTON && state == GLUT_DOWN ){
+    mouse.bl = 1;
+    mouse.xprec = x;
+    mouse.yprec = y;
+  }
+  /* bouton gauche relachÃ© */
+  else if ( button == GLUT_LEFT_BUTTON && state == GLUT_UP )
+  mouse.bl = 0;
+  /* bouton droit enfoncÃ© */
+  else if ( button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN ){
+    mouse.br = 1;
+    mouse.xprec = x;
+    mouse.yprec = y;
+  }
+  /* bouton droit relache */
+  else if ( button == GLUT_RIGHT_BUTTON && state == GLUT_UP )
+    mouse.br = 0;
+  /* bouton milieu enfonce */
+  if ( button == GLUT_MIDDLE_BUTTON && state == GLUT_DOWN ){
+    mouse.bm = 1;
+    mouse.xprec = x;
+    mouse.yprec = y;
+  }
+  /* bouton gauche relachÃ© */
+  else if ( button == GLUT_MIDDLE_BUTTON && state == GLUT_UP )
+    mouse.bm = 0;
+  else if ( button == 3 && state == GLUT_DOWN ) {
+    /* info ( "Roulette up actionnee" ); */
+  }
+  else if ( button == 3 && state == GLUT_UP )   {
+    /* info ( "Roulette up" ); */
+    setup.cam.eyez += 0.1;
+    glutPostRedisplay ( );
+  }
+  else if ( button == 4 && state == GLUT_DOWN ) {
+    /* info ( "Roulette down actionnee" ); */
+  }
+  else if ( button == 4 && state == GLUT_UP ) {
+    /* info ( "Roulette down" ); */
+    setup.cam.eyez -= 0.1;
+    glutPostRedisplay ( );
+  }
+  return;
+}
+
+/* Fonction de rappel pour les mouvements de souris */
+GLvoid
+GLMove ( GLint x, GLint y ) {
+  mouse.xcur = x;
+  mouse.ycur = y;
+  /* Si le bouton gauche est presse */
+  if ( mouse.bl ) {
+    setup.cam.roty -= mouse.xprec - mouse.xcur;
+    if ( setup.cam.roty >= 360 )
+      while ( setup.cam.roty >= 360 )
+        setup.cam.roty -= 360;
+    setup.cam.rotx += mouse.ycur - mouse.yprec;
+    if (setup.cam.rotx < 0)
+      while(setup.cam.rotx < 0)
+        setup.cam.rotx += 360;
+    mouse.xprec = x;
+    mouse.yprec = y;
+  }
+  /* Si le bouton du milieu */
+  if ( mouse.bm ){
+    mouse.xprec = x;
+    mouse.yprec = y;
+  }
+  /* Si le bouton droit est presse */
+  if ( mouse.br ){
+    mouse.xprec = x;
+    mouse.yprec = y;
+  }
+  glutPostRedisplay();
+  return;
+}
+
+/* Affichage en mode plein ou fils de fer */
+GLvoid GLkeyf ( void ) {
+  static GLint p;
+  glGetIntegerv ( GL_POLYGON_MODE, &p );
+  if (  p == GL_FILL ) {
+    glPolygonMode ( GL_FRONT, GL_LINE );
+  } else {
+    glPolygonMode ( GL_FRONT, GL_FILL );
+  }
+  return;
+ }
+
+/* Affichage de l'aide pour les shortcuts */
+GLvoid GLkeyh ( void ) {
+  int i;
+  info ( "Touche seule:" );
+  for ( i=0 ; i<256 ; i++ ) {
+    if ( GLShortcut[i].func != NULL ) 
+      info ( "%c : %s", GLShortcut[i].key, GLShortcut[i].descr );    
+  }
+  return;
+}
+
+/* Fonctions pour les raccourcis clavier */
+/* On quitte l'application */
+GLvoid GLkeyESC ( void ) {
+  glutDestroyWindow ( setup.win.nid );
+  exit(0);
+  return;
+}
+
+/* initialisation des touches */
+GLvoid
+GLInitKeyboard ( ) {
+  int i;
+  for ( i=0 ; i<256; i++ ) 
+    GLShortcut[i] = (GLkey){ ' ', NULL, "" };
+  GLShortcut[ESC] = (GLkey){ ESC, &GLkeyESC,   "Quitte le programme" };
+  GLShortcut['f'] = (GLkey){ 'f', &GLkeyf,     "Afficher fils de fer/Plein" };
+  GLShortcut['h'] = (GLkey){ 'h', &GLkeyh,     "Afficher cette aide" };
+  return;
+}
+\end{program}
+
+
+\begin{program}{Texturage\label{annexe-texturage}}
+# ifndef __TEXTURE_H__
+# define __TEXTURE_H__
+# include <stdio.h>
+# include <stdlib.h>
+# include <assert.h>
+# include "../common/common.h"
+# include "../common/mygl.h"
+
+GLvoid GLkeyh          ( void );
+GLvoid GLkeyESC        ( void );
+GLvoid GLInitKeyboard  ( GLvoid );
+GLvoid GLreshape       ( GLint w, GLint h );
+GLvoid GLdisplay       ( GLvoid );
+GLvoid GLidle          ( GLvoid );
+GLvoid GLInit          ( GLvoid );
+GLvoid GLKeyboard      ( GLubyte, GLint, GLint );
+GLvoid GLSpecialKeys   ( GLint, GLint, GLint );
+GLvoid GLMouse         ( GLint, GLint, GLint, GLint );
+GLvoid GLMove          ( GLint, GLint );
+GLkey GLShortcut[256];
+GLmouse mouse;
+GLsetup setup;
+GLuint glErr;
+# endif
+\end{program}

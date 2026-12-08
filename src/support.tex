@@ -1,0 +1,266 @@
+\documentclass[a4paper, 12pt, titlepage]{book}
+\usepackage{textcomp}
+\usepackage[french]{babel}
+\usepackage[latin1]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{verbatim}
+\usepackage[dvips]{graphicx}
+\usepackage{color}
+\usepackage{float}
+\usepackage{times}
+\usepackage{amsfonts}
+\usepackage{xspace}
+\usepackage{a4}
+\usepackage[colorlinks=true]{hyperref}
+\usepackage{url}
+\usepackage{multimedia}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{fancyvrb}
+\usepackage{rotating}
+\usepackage{moreverb}
+%\usepackage{supertabular}
+%\usepackage{longtable}
+
+\input{newcommand}
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{3}
+
+\newtheorem{de}{Définition}[section]
+\newtheorem{theo}{Théorème}[section]
+\newtheorem{nota}{Notation}[section]
+\newtheorem{prop}[theo]{Proposition}
+\newtheorem{exo}{Exercice}[section]
+
+\definecolor{gris}{gray}{.85}
+
+\floatstyle{ruled}
+\newfloat{theprog}{htbp}{locs}
+\newcommand{\listofprog}{\listof{theprog}{Liste des codes source}}
+
+\newcounter{theprogs}[subsection]
+\newcounter{program}[subsection]
+\renewcommand{\theprogram}{\arabic{chapter}.\arabic{section}.\arabic{program}}
+
+\newcommand{\refprog}[1]{\textbf{\textit{Code source \ref{#1}}}}
+
+\newenvironment{program}[1]{
+  \addtocounter{theprogs}{1}
+  \refstepcounter{program}
+  \begin{description}
+    \item[Code source \arabic{chapter}.\arabic{section}.\arabic{theprogs}]
+  \end{description}
+  \addcontentsline{locs}{section}{#1}
+  \RecustomVerbatimEnvironment{Verbatim}{Verbatim}{gobble=0,frame=single,framesep=5mm,label=\fbox{\small{\emph{#1}}},labelposition=topline,numbers=left,commandchars=£ùµ}
+%%\\ùµ}
+  \scriptsize
+  \Verbatim
+}{\endVerbatim}
+
+\newcommand{\programff}[2]{
+  \addtocounter{theprogs}{1}
+  \refstepcounter{program}
+  \begin{description}
+    \item[\textbf{Code source \arabic{chapter}.\arabic{section}.\arabic{theprogs}~}---]{#1}
+  \end{description}
+  \addcontentsline{locs}{section}{#1}
+  \fbox{
+    \begin{minipage}{1.0\textwidth}
+      \scriptsize
+      \listinginput[100000]{10000}{#2}
+    \end{minipage}
+  }\\
+  
+  %\begin{boxedverbatim}
+    %\scriptsize
+    %\listinginput[100000]{10000}{#2}
+  %  \verbatimtabinput{0}{#2}
+  %\end{boxedverbatim}
+}
+
+\newenvironment{smallverbatim}[0]{
+  \RecustomVerbatimEnvironment{Verbatim}{Verbatim}{gobble=0,frame=single,framesep=5mm,numbers=none,commandchars=£ùµ}
+  \scriptsize
+  \Verbatim
+}{\endVerbatim}
+
+\renewcommand\thesubsubsection{\thesubsection .\arabic{subsubsection}}
+\graphicspath{{images/},{images/terrains/},{images/urbains/},{images/applications/},{images/schemas/}}
+
+\hypersetup{
+  unicode=false, % non-Latin characters in Acrobat's bookmarks
+  pdftoolbar=false, % show Acrobat's toolbar?
+  pdfmenubar=false, % show Acrobat's menu?
+  pdffitwindow=true, % page fit to window when opened
+  pdftitle={Programmation Graphique -- Introduction à l'API OpenGL}, % title 
+  pdfauthor={\fares and \dominique}, % author
+  pdfsubject={Programmation Graphique -- Introduction à l'API OpenGL}, % subject of the document
+  pdfnewwindow=true, % links in new window
+  pdfkeywords={Cours, \ied, \parishuit}, % list of keywords
+  colorlinks=true, % false: boxed links; true: colored links
+  linkcolor=blue, % color of internal links
+  citecolor=green, % color of links to bibliography
+  filecolor=magenta, % color of file links
+  urlcolor=blue % color of external links
+}
+
+\begin{document}
+
+  \begin{titlepage}
+    \large 
+    \begin{center}
+      \textsc{\href{\iedurl}{\ied}}\\
+      \Huge
+      ~\\~\\~\\~\\
+      Programmation graphique\\
+      Introduction à l'API \textsc{OpenGL}\\
+      ~\\~\\~\\~\\
+      \large\textbf{\href{\dominiquemail}{\dominique}
+        et 
+        \href{\faresmail}{\fares}}\\~\\
+      \large{Année universitaire 2009--2010}\\
+    \end{center}
+    \clearpage
+    ~\vspace{16,3cm}\\
+    Copyright \copyright{} 2009, 2010 Dominique Sobczyk \& Farès Belhadj\\~\\
+    Permission is granted to copy, distribute and/or modify this
+    document under the terms of the GNU Free Documentation License,
+    Version 1.3 or any later version published by the Free Software
+    Foundation ; with no Invariant Sections, no Front-Cover Texts, and no
+    Back-Cover Texts. A copy of the license is included in the section
+    entitled "GNU Free Documentation License".
+  \end{titlepage}
+
+  \thispagestyle{empty}\frontmatter
+
+  \chapter*{\textsc{Résumé}}
+  \thispagestyle{empty}
+  \label{chap-resume}
+  \input{parts/resume.tex}
+
+  \thispagestyle{empty}
+  \tableofcontents
+
+  \listoffigures
+  \addcontentsline{toc}{chapter}{Liste des Figures et Schémas}
+
+  \listoftables
+  \addcontentsline{toc}{chapter}{Liste des Tableaux et Algortithmes}
+
+  \listofprog
+  \addcontentsline{toc}{chapter}{Liste des codes source}
+
+  \chapter*{\textsc{Notations et Abréviations}}
+  \addcontentsline{toc}{chapter}{Notations et Abréviations}
+  \markboth{Notations et Abréviations}{Notations et Abréviations}
+  \input{parts/glossaire.tex}
+
+  \mainmatter
+  
+  \chapter{Introduction}
+  \markboth{INTRODUCTION}{INTRODUCTION}
+  \label{chap-intro}
+  \input{parts/introduction.tex}
+
+
+  \chapter{Rappels d{'}algèbre linéaire}
+  \markboth{ALG\`EBRE LIN\'EAIRE}{ALG\`EBRE LIN\'EAIRE}
+  \label{chap-algebre}
+  \input{parts/algebrelineaire.tex}
+
+
+  \chapter{Introduction au processus de traitement}
+  \markboth{PROCESSUS DE TRAITEMENT}{PROCESSUS DE TRAITEMENT}
+  \label{chap-processus}
+  \input{parts/processus.tex}
+
+  \chapter{Couleurs, matériels et éclairage}
+  \markboth{\'ECLAIRAGE}{\'ECLAIRAGE}
+  \label{chap-couleurs}
+  \input{parts/eclairage.tex}
+
+  \chapter{Textures}
+  \markboth{TEXTURES}{TEXTURES}
+  \label{chap-textures}
+  \input{parts/texturage.tex}
+
+  \chapter{Effets visuels}
+  \markboth{EFFETS VISUELS}{EFFETS VISUELS}
+  \label{chap-effets}
+  \input{parts/nd.tex}
+  \'Eléments traités dans ce chapitre : Profondeur, fog, transparence, antialiasing et filtrages (bilinéaires, trilinéaires et anisotropiques).
+
+  \chapter{Buffers et interactions}
+  \markboth{BUFFERS ET INTERACTIONS}{BUFFERS ET INTERACTIONS}
+  \label{chap-interactions}
+  \input{parts/buffers.tex}
+
+%% \chapter{Les nouvelles orientations OpenGL : PBO, FBO, VBO}
+%% \markboth{NOUVELLES ORIENTATIONS}{NOUVELLES ORIENTATIONS}
+%% \label{chap-whats-new}
+%% \input{parts/nd.tex}
+
+%%   \chapter{Introduction au Shading Language}
+%%   \markboth{SHADING LANGUAGE}{SHADING LANGUAGE}
+%%   \label{chap-glsl}
+%%   \input{parts/nd.tex}
+
+  \appendix
+
+  \chapter{Propositions de projets}
+  \markboth{PROJETS}{PROJETS}
+  \label{chap-projets}
+  \input{parts/annexe-projets.tex}
+
+  \chapter{SDL et OpenGL}
+  \markboth{SDL ET OPENGL}{SDL ET OPENGL}
+  \label{chap-sdl}
+  \input{parts/annexe-sdl.tex}
+
+  \chapter{GLUT et OpenGL}
+  \markboth{GLUT ET OPENGL}{GLUT ET OPENGL}
+  \label{chap-glut}
+  \input{parts/annexe-glut.tex}
+
+  \chapter{Sphère -- liste d'affichage}
+  \label{label_spheregl}
+  \input{parts/exemple_spheregl.tex}
+
+  \chapter{Sphère -- Vertex Array}
+  \label{label_spheregl_vertexarray}
+  \input{parts/exemple_spheregl_vertexarray.tex}
+
+  \chapter{Sphère -- Vertex Buffer Object}
+  \label{label_spheregl_vbo}
+  \input{parts/exemple_spheregl_vbo.tex}
+
+  \chapter{Texturage}
+  \markboth{Texturage}{Texturage}
+  \label{annexe-texturage}
+  \input{parts/annexe-texturage.tex}
+
+  \chapter{COPYING}
+  \markboth{COPYING}{COPYING}
+  \label{chap-copying}
+  \input{parts/annexe-copying.tex}
+
+  \chapter{Fonctions et paramètres}
+  \label{annexe:glenable}
+  \input{parts/annexe-glenable.tex}
+
+  \chapter*{\rlap{GNU Free Documentation License}}
+  \markboth{GNU FDL}{GNU FDL}
+  \phantomsection  % so hyperref creates bookmarks
+  \addcontentsline{toc}{chapter}{GNU Free Documentation License}
+  \label{label_fdl}
+  \input{parts/fdl-1.3.tex}
+
+  %%\rectodebut{}\listof{algorithm}{Liste des algorithmes} 
+  %%\rectodebut{}\bibliographystyle{styles/frplain}
+  %%~\\LIGNE A SUPPRIMER \cite{redbook}.\\
+  \bibliographystyle{alpha}
+  \addcontentsline{toc}{chapter}{Bibliographie}
+  \bibliography{support}
+
+\end{document}

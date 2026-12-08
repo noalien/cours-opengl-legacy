@@ -1,0 +1,252 @@
+Dans ce chapitre, nous présentons le texturage dans \opengl. Nous
+avons vu précédemment comment afficher des polygones remplis avec des
+couleurs. Le texturage (texture mapping en anglais) est une opération
+servant à ajouter des détails à une scène. Le texturage consiste à
+calculer la valeur (couleur) d'un point d'une surface à partir d'un
+objet (texture). Le texturage permet d'avoir une vue réaliste de
+l'objet avec les perspectives et les mouvements qui sont appliquées
+sur la scène. La façon la plus courante d'utiliser le texturage est
+d'appliquer une image numérique $2D$ à un objet. Cependant, le
+texturage et par conséquent les textures utilisables en OpenGL peuvent
+être $1D$, $2D$ ou $3D$.
+
+La suite de ce chapitre expose les éléments nécessaire au texturage
+et présente des exemples simples de son utilisation.
+
+\section{Préambule}
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{land.jpg}
+  \caption{Texture~: une image $2D$.\label{texture:texture}}
+\end{figure}
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{sphere_fildefer.jpg}\\
+  \caption{Objet $3D$~: sphère.\label{texture:objet}}
+\end{figure}
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.90\columnwidth]{exemple_sphere_texture.jpg}
+  \caption{Sphère texturée.\label{texture:spheretexture}}
+\end{figure}
+
+L'image~\ref{texture:texture} représente une image numérique qui va
+nous servir de texture.  L'image~\ref{texture:objet} présente une
+capture de l'objet sur lequel le texturage va être appliqué. La
+figure~\ref{texture:spheretexture} montre le résultat de l'application
+de la texture sur la sphère.
+
+\section{Exemples}
+De la même manière que le pixel est l'élément pictural le plus petit
+d'une image numérique, le texel est l'élément le plus petit d'une
+texture. 
+
+La figure~\ref{texture:rectangle-color} montre un carré de couleur
+rouge dans plusieurs positions. Le texturage doit permettre de
+visualiser le carré texturé dans ces positions de manière réaliste.
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.30\columnwidth]{exemple-texture-rectangle-colore-1.jpg}
+  \includegraphics[width=0.30\columnwidth]{exemple-texture-rectangle-colore-2.jpg}
+  \includegraphics[width=0.30\columnwidth]{exemple-texture-rectangle-colore-3.jpg}
+  \caption{Objet $2D$~: Un rectangle coloré vu de face et en oblique de près et de loin.\label{texture:rectangle-color}}
+\end{figure}
+
+La figure~\ref{texture:rectangle-texture} montre le carré non plus
+coloré mais texturé. Le calcul de texturage permet d'avoir une vue
+réaliste de l'objet dans plusieurs position.
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=0.30\columnwidth]{exemple-texture-rectangle-texture-1.jpg}
+  \includegraphics[width=0.30\columnwidth]{exemple-texture-rectangle-texture-2.jpg}
+  \includegraphics[width=0.30\columnwidth]{exemple-texture-rectangle-texture-3.jpg}
+  \caption{Objet $2D$~: Un rectangle texturé vu de face et en oblique de près et de loin.\label{texture:rectangle-texture}}
+\end{figure}
+
+Un seul texel peut recouvrir plusieurs pixels de l'image finale mais
+un pixel peut également être recouvert par plusieurs texels. Le
+texturage consiste à calculer la valeur d'un pixel à partir de la
+texture. Une grande partie du travail du développeur consiste à
+trouver le compromis entre détails et efficacité. En particulier, les
+textures doivent être charger en mémoire. Les implémentations
+d'\opengl sont en général optimisées pour le texturage~: les textures
+sont placées dans des zones mémoires dédiées au driver et/ou
+embarquées dans la carte graphique pour accélérer les
+traitements. Minimiser les transferts entre la mémoire de l'ordinateur
+et la mémoire de la carte graphique permet d'optimiser les
+performances des applications \opengl. Les textures résidantes sont à
+privilégiées.
+
+
+\subsection{Texturage d'un rectangle}
+Les étapes nécessaires au texturage sont~:
+\begin{itemize}
+\item Spécifier une texture
+\item Filtrage
+\item Les objets texturage
+\item Les fonctions de texturage
+\item Assigner les coordonnées de texture
+\item Génération automatique de coordonnées de texture
+\item Multitexturage
+\item Fonction de combinaison
+\item Application de de la couleur secondaire après texturage
+\item Application sur des sprites
+\item La pile de matrices de texturage
+\item Les textures de profondeur (utilisées pour l'ombrage)
+\end{itemize}
+
+\begin{program}{Chargement d'une image bmp\label{texturage-image}}
+#define EXIT        { fclose(fichier); return 0; }
+#define CTOI(C)     (*(int*)&C)
+struct Image{
+  int      Width, Height; /* Taille de l'image */
+  int      Bpp;           /* Byte per pixel */
+  unsigned char *buffer;
+};
+typedef struct Image Image;
+
+#define Imagelarg(s)  (s)->Width
+#define Imagehaut(s)  (s)->Height
+
+/* Type des images RGB, RGBA, GREY256 ont pour valeur le nombre d'octet utilises */
+typedef enum Imagetypes {
+  BW      = 0, /* noir et blanc */
+  GREY8,       /* Greyscale sur un octet */
+  GREY16,      /* Greyscale sur 2 octets */
+  RGB24,       /* RGB sur 3 octets */
+  RGBA32,      /* RGBA sur 4 octets */
+  YUV,         /* YUV */
+  CMYK,        /* C,M,Y,K */
+  YCCK,        /* Y,Cb,Cr,K */
+  UNKNOWNTYPE
+} Imagetypes;
+
+int
+ImageloadBmp ( char *File, Image *im ) {
+  FILE            *fichier;
+  unsigned char   Header[0x36];
+  unsigned int    DataPos,DataSize;
+  unsigned char t;
+  int x;
+  
+  /* Lit le fichier et son header */
+  if ( !( fichier = fopen(File,"rb") ) ) {
+    return 0;
+  }
+  if ( fread ( Header, 1, 0x36, fichier ) != 0x36 ) EXIT;
+  if ( Header[0] != 'B' || Header[1] != 'M' ) EXIT;
+  if ( CTOI(Header[0x1E]) != 0 )              EXIT;
+  if ( CTOI(Header[0x1C])  != 24 )            EXIT;
+  /* Récupère les infos du fichier */
+  DataPos     = CTOI(Header[0x0A]);
+  DataSize    = CTOI(Header[0x22]);
+  /* Récupère les infos de l'image */
+  Imagelarg(im) = (unsigned int)CTOI(Header[0x12]);
+  Imagehaut(im) = (unsigned int)CTOI(Header[0x16]);
+  im->type = RGB24;
+  if ( DataSize ==0 ) DataSize = Imagelarg(im) * Imagehaut(im);
+  if ( DataPos  ==0 ) DataPos=0x36;
+  /* Charge l'image */
+  fseek ( fichier, DataPos, 0 );
+  if ( !(im->buffer=malloc(DataSize*sizeof ( *(im->buffer))))) EXIT;
+  if ( fread(im->buffer,1,DataSize,fichier)!=DataSize) {
+    free (im->buffer); EXIT;
+  }
+  fclose(fichier);
+  /* Inverse R et B */
+  DataSize = Imagelarg(im) * Imagehaut(im);
+  for ( x=0 ; x<DataSize ; x++ ) {
+    t = im->buffer[x*3];
+    im->buffer[x*3] = im->buffer[x*3+2];
+    im->buffer[x*3+2] = t;
+  }
+  return 1;
+}
+#undef CTOI  
+#undef EXIT
+\end{program}
+
+\begin{program}{Initialisation\label{texturage-init}}
+GLvoid 
+GLInit ( GLvoid ) {
+  unsigned long j;
+  Image image;
+  unsigned char *src, *dst;
+  unsigned char *buffer;
+  /* Etats de Shading */
+  glShadeModel ( GL_SMOOTH ); /* ou GL_FLAT */
+  glClearColor ( 0.0, 0.0, 0.0, 0.0 );
+  glColor4f    ( 1., 1., 1., 1. );
+
+  \fboxùglGenTextures ( 1, &texture );µ\labelùtexturage:gentextureµ
+
+  /* On charge l'image 0 et on la met dans la texture 0 */
+  if  ( ( \fboxùImageloadBmp ( "../datas/normal.bmp",&image)µ ) == 0 ) {\labelùtexturage:imageloadbmpµ
+    info ( "Probleme ../datas/normal.bmp" );
+    exit(0);
+  }
+  src = image.buffer;
+  buffer = malloc ( sizeof(char)*Imagelarg(&image)*Imagehaut(&image)*3);
+  if ( buffer == NULL ) {
+    info ( "probleme memoire" );
+    exit(0);
+  }
+  dst = buffer;
+  for ( j=0; j < 3 * Imagelarg(&image) * Imagehaut(&image) ; j++ ) {
+    *dst = *src;
+    dst += 1;
+    src += 1;
+  }
+  free ( image.buffer );
+  image.buffer = NULL;
+  \fboxùglBindTexture   ( GL_TEXTURE_2D, texture );µ\labelùtexturage:1µ
+  \fboxùglTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT );µ\labelùtexturage:2µ
+  \fboxùglTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT );µ\labelùtexturage:3µ
+  \fboxùglTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );µ\labelùtexturage:4µ
+  \fboxùglTexParameteri ( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );µ\labelùtexturage:5µ
+  \fboxùglTexImage2Dµ \labelùtexturage:6µ ( GL_TEXTURE_2D, 0, GL_RGB,
+                       Imagelarg(&image), Imagehaut(&image), 
+                       0, GL_RGB, GL_UNSIGNED_BYTE, buffer );
+  free ( buffer );
+  buffer = NULL;
+  /* Etats de profondeur */
+  glClearDepth ( 1.0 );
+  glEnable     ( GL_TEXTURE_2D );
+  glEnable     ( GL_DEPTH_TEST );
+  glEnable ( GL_CULL_FACE );
+  /* On n'affiche que les faces avant */
+  glPolygonMode ( GL_FRONT, GL_FILL );
+  GLcreatetestlist ( );
+  return;
+}
+\end{program}
+
+\begin{program}{Affichage du rectangle\label{texturage-affichage}}
+GLvoid
+GLrenderscene ( GLvoid ) {
+  glPushMatrix ( );
+  \fboxùglBegin ( GL_QUADS );µ\labelùtexturage:7µ { 
+    \fboxùglTexCoord2f ( 0., 0. );µ\labelùtexturage:8µ
+    \fboxùglVertex3f  ( -1., -1., -1. );µ\labelùtexturage:9µ
+    glTexCoord2f ( 1., 0. );
+    glVertex3f  ( 1., -1., -1. );
+    glTexCoord2f ( 1., 1. );
+    glVertex3f  ( 1., 1., -1. );
+    glTexCoord2f ( 0., 1. );
+    glVertex3f  ( -1., 1., -1. );
+  }
+  \fboxùglEnd ( );µ\labelùtexturage:10µ
+  glPopMatrix ( );
+  return;
+}
+\end{program}
+
+
+
+
+
+\section{Cube Mapping}

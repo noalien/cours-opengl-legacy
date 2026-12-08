@@ -1,0 +1,567 @@
+Pour pouvoir aborder sereinement la suite de ce cours sur
+l'\apiopengl, nous mettons en relation les notions de bases d'algèbre
+linéaire nécessaires et la géométrie 2D/3D. Il ne faut pas hésiter à
+faire des schémas.
+
+\section{Définitions et notations}
+\begin{nota}\label{nota-repere}
+  Pour pouvoir se repérer dans l'espace, on choisit un point que l'on
+  appelle l'origine $O$ et un triplet de vecteurs linéairement
+  indépendants $( \overrightarrow{i} , \overrightarrow{j},
+  \overrightarrow{k} )$. \Oijk est un repère de l'espace. Lorsque les vecteurs
+  sont orthogonaux entre eux deux à deux, on parle de repère
+  orthogonal. Lorsque les vecteurs sont de longueur unitaire, on parle
+  de repère normé. Lorsque les vecteurs sont orthogonaux et de longueur
+  unitaire, on parle de repère orthonormé. Les axes du système sont les droites
+  $O_x, O_y, O_z$ (voir la figure~\ref{fig-algebre-repere}).
+   \begin{figure}[h!]
+     \centering
+     \includegraphics[width=1.\columnwidth]{repere3d.pdf}
+     \caption{Repère .\label{fig-algebre-repere}}
+   \end{figure}
+\end{nota}
+
+\begin{nota}\label{nota-point}
+  Un point M de l'espace est identifié de façon unique par ses
+  coordonnées cartésiennes. On emploie indifféremment l'une des
+  notations suivantes~: 
+  
+  \begin{itemize} 
+  \item[$\bullet$] $M:x_M\overrightarrow{i}+y_M\overrightarrow{j}+z_M\overrightarrow{k}$ 
+  \item[$\bullet$] $M:\vecteur{x_M}{y_M}{z_M}$ 
+  \end{itemize}
+
+   \begin{figure}[h!]
+     \centering
+     \includegraphics[width=1.\columnwidth]{repere3d-M.pdf}
+     \caption{Repère .\label{fig-algebre-repere-M}}
+   \end{figure}
+\end{nota}
+En particulier, dans le repère \Oijk, l'origine a pour coordonnées $\vecteur{0}{0}{0}$. La figure~\ref{fig-algebre-repere-M} montre un point $M$ de coordonnées $\vecteur{x}{y}{z}$ dans le repère \Oijk.
+
+\begin{exo}
+  En vous reportant à la figure~\ref{fig-algebre-repere-M} et sachant que le point $M$ a pour coordonnées
+  $\vecteur{x}{y}{z}$, donner les coordonnées de $H_x$, $H_y$ et
+  $H_z$. 
+\end{exo}
+
+\begin{nota}\label{nota-vec}
+  Un vecteur $\overrightarrow{v}$ est identifié par ses coordonnées
+  cartésiennes. On utilise indifféremment l'une des notations
+  suivantes~: 
+  
+  \begin{itemize} 
+  \item[$\bullet$] $\overrightarrow{v} = \vecteur{v_x}{v_y}{v_z}$ 
+  \item[$\bullet$] $\overrightarrow{v} = v_x\overrightarrow{i}+v_y\overrightarrow{j}+v_z\overrightarrow{k}$ 
+  \end{itemize}
+  
+  On utilise indifféremment les notations suivantes pour désigner un
+  vecteur $\overrightarrow{v}$ entre deux points $A$ et $B$~:
+  \begin{itemize}
+  \item[$\bullet$] $\overrightarrow{v} = \overrightarrow{AB} = \vecteur{x_B - x_A}{y_B - y_A}{z_B - z_A}$
+  \item[$\bullet$] $B = A + \overrightarrow{v}$
+  \end{itemize}
+
+   \begin{figure}[h!]
+     \centering
+     \includegraphics[width=1.\columnwidth]{vecteurs.pdf}
+     \caption{Vecteurs .\label{fig-algebre-vecteur}}
+   \end{figure}
+\end{nota}
+Par exemple, on a~: 
+$$A: \vecteur{0}{2}{3} B: \vecteur{3}{1}{0}$$
+$$\overrightarrow{AB} = \vecteur{3-0}{1-2}{0-3} = \vecteur{3}{-1}{-3}$$
+
+\section{Opérations vectorielles}
+\begin{theo}
+  La multiplication d'un vecteur $\overrightarrow{v}$ par un scalaire $\lambda$ est définie par~:
+  $$ \lambda \overrightarrow{v} = \vecteur{\lambda v_x}{\lambda v_y}{\lambda v_z}$$
+\end{theo}
+Par exemple~:
+$$ 3 \vecteur{-1}{2}{5}=\vecteur{-3}{6}{15}$$
+
+\begin{theo}
+  L'addition de deux vecteurs est définie par~:
+  $$\overrightarrow{u} + \overrightarrow{v} = \vecteur{u_x + v_x}{u_y + v_y}{u_z + v_z}$$
+\end{theo}
+Par exemple~:
+$$\vecteur{-1}{2}{5} + \vecteur{-3}{6}{15} = \vecteur{-4}{8}{20}$$
+
+\begin{theo}
+  La norme euclidienne d'un vecteur $\overrightarrow{v}$ est définie par~:
+  $$\|\overrightarrow{v}\| = \sqrt{{v_x}^2 + {v_y}^2 + {v_z}^2 }$$
+  On parle également de longueur du vecteur $\overrightarrow{v}$.\\
+\end{theo}
+La distance d'un point $A$ à un point $B$ est $\| \overrightarrow{AB} \|$. C'est-à-dire~:
+$$\|\overrightarrow{AB}\| = \sqrt{{(x_B-x_A)}^2 + {(y_B-y_A)}^2 + {(z_B - z_A)}^2 }$$
+Par exemple, la distance entre $A=\vecteur{-6}{10}{10}$ et $B=\vecteur{-10}{18}{30}$ est~:
+$$\|\overrightarrow{AB}\| = \|\vecteur{-4}{8}{20}\| = \sqrt{(-4)^2 + {8}^2 + {20}^2 } = \sqrt{480}$$
+
+\begin{nota}
+  Un vecteur $\overrightarrow{u}$ est dit unitaire lorsque sa norme
+  euclidienne est égale à $1$.
+\end{nota}
+
+\begin{theo}
+  Le produit scalaire de deux vecteurs $\overrightarrow{u}$ et
+  $\overrightarrow{v}$ est un scalaire noté et défini par~:
+
+  \begin{itemize}
+  \item[$\bullet$] $\overrightarrow{u}.\overrightarrow{v} = \vecteur{v_x}{v_y}{v_z}.\vecteur{v_x}{v_y}{v_z}$
+  \item[$\bullet$] $\overrightarrow{u}.\overrightarrow{v} = u_x.v_x + u_y.v_y + u_z.v_z$
+  \item[$\bullet$] $\overrightarrow{u}.\overrightarrow{v} = \|\overrightarrow{u}\|.\|\overrightarrow{v}\|.cos(\widehat{\overrightarrow{u},\overrightarrow{v}})$
+  \end{itemize}
+
+\end{theo}
+En particulier, deux vecteurs sont orthogonaux si et seulement si leur produit produit scalaire est nul~:
+$$ \overrightarrow{u}.\overrightarrow{v} = \|\overrightarrow{u}\|.\|\overrightarrow{v}\|.\cos(\frac{\pi}{2}) = 0$$
+Par exemple, les vecteurs $\overrightarrow{i}$ et $\overrightarrow{j}$ sont orthogonaux~:
+$$\vecteur{1}{0}{0}.\vecteur{0}{1}{0} = 0$$
+
+\begin{exo}
+  La norme d'un vecteur $\overrightarrow{v}$ est donnée par~:
+  $$\|\overrightarrow{v}\| = \sqrt{\overrightarrow{v}.\overrightarrow{v}}$$
+\end{exo}
+
+\begin{theo}
+  Le produit vectoriel de deux vecteurs $\overrightarrow{u}$ et
+  $\overrightarrow{v}$ est un vecteur $\overrightarrow{n}$ noté et
+  défini par~:
+
+  \begin{itemize}
+  \item[$\bullet$] $\overrightarrow{u}\wedge\overrightarrow{v} = \vecteur{u_x}{u_y}{u_z} \wedge \vecteur{v_x}{v_y}{v_z}$
+  \item[$\bullet$] $\overrightarrow{u}\wedge\overrightarrow{v} = \vecteur{u_yv_z - v_yu_z}{u_zv_x - v_zu_x}{u_xv_y - u_yv_x}$
+  \end{itemize}
+
+\end{theo}
+Le produit vectoriel $\overrightarrow{n}$ de $\overrightarrow{u}$ et $\overrightarrow{v}$ est perpendiculaire (on dit aussi normal) à $\overrightarrow{u}$ et $\overrightarrow{v}$.\\
+Par exemple, 
+$$\vecteur{1}{0}{0} \wedge \vecteur{0}{1}{0} = \vecteur{0}{0}{1}$$
+Autrement dit, 
+$$ \overrightarrow{i} \wedge \overrightarrow{j} = \overrightarrow{k} $$
+
+\begin{nota}
+  Deux vecteurs $\overrightarrow{u}$ et $\overrightarrow{v}$ sont de
+  même direction s'il existe un scalaire $\lambda$ tel que
+  $\overrightarrow{u}$ = $\lambda \overrightarrow{v}$
+\end{nota}
+
+\begin{theo}
+  La normalisation d'un vecteur $\overrightarrow{v}$ consiste à
+  trouver un vecteur unitaire de même direction que
+  $\overrightarrow{v}$.  norme 1. La normalisation
+  $\overrightarrow{n}$ de $\overrightarrow{v}$ est donnée par~:
+  $$ \frac{1}{\| \overrightarrow{v} \|} \overrightarrow{v} $$
+\end{theo}
+Par exemple, 
+La normalisation de $\vecteur{1}{1}{0}$ donne $\vecteur{\frac{1}{\sqrt{2}}}{\frac{1}{\sqrt{2}}}{0}$.
+
+\begin{exo}
+Normaliser $\vecteur{3}{7}{-9}$.
+\end{exo}
+
+\section{Transformation de $\mathbb{R}^3$}
+On considère des applications $\mathcal{A}$ de $\mathbb{R}^3$ dans
+$\mathbb{R}^3$~:\\
+$$
+\begin{array}{lcl}
+  \mathbb{R}^3 & \to                            & \mathbb{R}^3 \\
+  M            & \overset{\mathcal{A}}{\mapsto} & M' = \mathcal{A}(M)\\
+\end{array}
+$$
+
+\begin{theo}
+Une application linéaire de $\mathbb{R}^3$ est une application qui vérifie~:
+$$
+\begin{array}{lcl}
+  \mathbb{R}^3 & \to                            & \mathbb{R}^3 \\
+  M            & \overset{\mathcal{A}}{\mapsto} & M' = \mathcal{L}(M)\\
+\end{array}
+$$
+où les coordonnées du point $M'$ sont~:
+$$
+\left\{\begin{array}{ll}
+  x' = & a\!x + b\!y + c\!z + d\\
+  y' = & e\!x + f\!y + g\!z + h\\
+  z' = & i\!x + j\!y + k\!z + l
+\end{array}
+  \right.
+$$
+On peut noter cette application sous forme matricielle~:
+$$ M' = 
+\vecteur{x'}{y'}{z'} = \mathcal{M}_\mathcal{L}.M + \mathcal{C} = 
+  \left(\begin{array}{ccc} a & b & c\\ e & f & g\\ i & j & k\end{array}\right).
+    \left(\begin{array}{r} x \\ y \\ z\end{array}\right)+\left(\begin{array}{r} d \\ h \\ l\end{array}\right)
+$$
+\end{theo}
+
+\begin{theo}
+Une translation de vecteur $\overrightarrow{T}$ est une application
+linéaire définie par~:
+$$
+\begin{array}{lcl}
+  \mathbb{R}^3 & \to                            & \mathbb{R}^3 \\
+  M            & \overset{\mathcal{T}}{\mapsto} & M' = \mathcal{T}(M)\\
+\end{array}
+$$
+avec~:
+$$
+M' = \mathcal{T}(M) = M + \overrightarrow{T}
+$$
+Les coordonnées $\vecteur{x'}{y'}{z'}$ de $M'$ sont données par~:
+$$
+\left\{\begin{array}{ll}
+  x' = & x + T_x\\
+  y' = & y + T_y\\
+  z' = & z + T_z
+\end{array}
+  \right.
+$$
+ou encore~:
+$$
+M' = \vecteur{x'}{y'}{z'} = 
+   \left(\begin{array}{ccc} 1 & 0 & 0\\ 0 & 1 & 0\\ 0 & 0 & 1\end{array}\right).
+    \left(\begin{array}{r} x \\ y \\ z\end{array}\right)+\left(\begin{array}{r} T_x \\ T_y \\ T_z\end{array}\right)
+$$
+\end{theo}
+
+\begin{exo}
+Calculer les coordonnées du point $M'$ résultat de la translation de
+vecteur $\overrightarrow{\mathcal{T}}=\vecteur{1}{2}{3}$ du point $A=\vecteur{3}{-5}{2}$.
+\end{exo}
+
+\begin{theo}
+Une homothétie de rapport $\lambda$ de centre $C$ est une application
+linéaire définie par~:
+$$
+\begin{array}{lcl}
+  \mathbb{R}^3 & \to                            & \mathbb{R}^3 \\
+  M            & \overset{\mathcal{H}}{\mapsto} & M' = \mathcal{H}(M)\\
+\end{array}
+$$
+avec~:
+$$
+\overrightarrow{CM'} = \lambda\overrightarrow{CM}
+$$
+Les coordonnées de $M'$ sont données par~:
+$$
+\left\{\begin{array}{ll}
+  x' - x_C = & \lambda\!x\\
+  y' - y_C = & \lambda\!y\\
+  z' - z_C = & \lambda\!z
+\end{array}
+  \right.
+$$
+ou encore~:
+$$
+M' = \vecteur{x'}{y'}{z'} = 
+  \left(\begin{array}{ccc} \lambda & 0 & 0\\ 0 & \lambda & 0\\ 0 & 0 & \lambda\end{array}\right).\vecteur{x}{y}{z}
+$$
+\end{theo}
+
+\begin{exo}
+Donner les coordonnées de l'image de $A=\vecteur{1}{2}{3}$ par
+l'homothétie de centre l'origine et de rapport $\lambda=-4$.
+\end{exo}
+
+\begin{theo}
+Une rotation d'angle $\alpha$ d'axe $\overrightarrow{Oz}$ est une
+application linéaire définie par~:
+$$
+\begin{array}{lcl}
+  \mathbb{R}^3 & \to                              & \mathbb{R}^3 \\
+  M            & \overset{\mathcal{R}_Z}{\mapsto} & M' = \mathcal{R}_Z(M)\\
+\end{array}
+$$
+avec~:
+$$
+M' = \mathcal{R}_z(M) =
+\mathcal{M}_{\mathcal{R}_Z}.M = 
+  \left(
+  \begin{array}{ccc} 
+    \cos(\alpha) & -\sin(\alpha) & 0\\
+    \sin(\alpha) &  \cos(\alpha) & 0\\
+    0  &           0  & 1
+  \end{array}
+  \right).\vecteur{x}{y}{z}
+$$
+\end{theo}
+
+\begin{exo}
+Donner les coordonnées de l'image de $A=\vecteur{5}{-2}{-4}$ par la
+rotation d'axe $Oz$ d'angle $\alpha=45°$. Faire un schéma.
+\end{exo}
+
+\begin{theo}
+Une rotation d'angle $\alpha$ d'axe $\overrightarrow{Oy}$ est une
+application linéaire définie par~:
+$$
+\begin{array}{lcl}
+  \mathbb{R}^3 & \to                            & \mathbb{R}^3 \\
+  M            & \overset{\mathcal{R}_Y}{\mapsto} & M' = \mathcal{R}_Y(M)\\
+\end{array}
+$$
+avec~:
+$$
+M' = \mathcal{R}_Y(M) =
+\mathcal{M}_{\mathcal{R}_Y}.M = 
+  \left(
+  \begin{array}{ccc} 
+    \cos(\alpha)  &            0  & -\sin(\alpha)\\
+    0             &            1  & 0\\
+    \sin(\alpha)  &            0  & \cos(\alpha)
+  \end{array}
+  \right).\vecteur{x}{y}{z}
+$$
+\end{theo}
+
+\begin{exo}
+Donner les coordonnées de l'image de $A=\vecteur{5}{-2}{-4}$ par la
+rotation d'axe $Oy$ d'angle $\alpha=45°$. Faire un schéma.
+\end{exo}
+
+\begin{theo}
+Une rotation d'angle $\alpha$ d'axe $\overrightarrow{Ox}$ est une
+application linéaire définie par~:
+$$
+\begin{array}{lcl}
+  \mathbb{R}^3 & \to                            & \mathbb{R}^3 \\
+  M            & \overset{\mathcal{R}_X}{\mapsto} & M' = \mathcal{R}_X(M)\\
+\end{array}
+$$
+avec~:
+$$
+M' = \mathcal{R}_x(M) =
+  \mathcal{M}_{\mathcal{R}_X}.M = 
+  \left(
+  \begin{array}{ccc} 
+    1  &           0  &            0\\
+    0  & \cos(\alpha) & -\sin(\alpha)\\
+    0  & \sin(\alpha) &  \cos(\alpha)\\
+  \end{array}
+  \right).\vecteur{x}{y}{z}
+$$
+\end{theo}
+
+\begin{exo}
+Donner les coordonnées de l'image de $A=\vecteur{5}{-2}{-4}$ par la
+rotation d'axe $Ox$ d'angle $\alpha=45°$. Faire un schéma.
+\end{exo}
+
+\section{Programmation}
+
+\subsection{Column-major vs Row-major}
+Un vecteur ou une matrice est un tableau en mémoire. C'est une suite de
+valeurs $V = \{v_0,v_1,v_2\}$ ou $M = \{m_0, m_1, m_2, m_3, m_4, m_5,
+m_6, m_7, m_8\}$. On peut noter de deux façons différentes les
+vecteurs et les matrices~: en colonne d'abord ou en ligne d'abord.
+
+En colonne d'abord, 
+$$
+V_{colonne} = \left( \begin{array}{c} v_0\\ v_1\\ v_2\\ \end{array} \right)
+$$
+$$
+M_{colonne} = \left( 
+  \begin{array}{ccc} 
+    a_0 & a_3 & a_6\\
+    a_1 & a_4 & a_7\\
+    a_2 & a_5 & a_8\\
+  \end{array} \right)
+$$
+En ligne d'abord,
+$$
+V_{ligne} = \left( \begin{array}{c c c} v_0 & v_1 & v_2 \end{array} \right)
+$$
+$$
+M_{ligne} = \left( 
+  \begin{array}{ccc} 
+    a_0 & a_1 & a_2\\
+    a_3 & a_4 & a_5\\
+    a_6 & a_7 & a_8
+  \end{array} 
+  \right)
+$$
+
+\subsection{Les notations en mathématiques}
+En mathématique, on utilise les vecteurs en colonne d'abord et les
+matrices en ligne d'abord~:
+$$
+V = \left( \begin{array}{c} v_x\\ v_y\\ v_z \end{array} \right)
+$$
+$$
+M = \left( \begin{array}{ccc} m_{00} & m_{01} & m_{02}\\ m_{10} & m_{11} & m_{12}\\ m_{20} & m_{21} & m_{22} \end{array} \right)
+$$
+La multiplication d'une matrice par un vecteur ou un point est donnée par~:
+$$
+V' = M.V = 
+  \left(\begin{array}{ccc} m_{00} & m_{01} & m_{02}\\ m_{10} & m_{11} & m_{12}\\ m_{20} & m_{21} & m_{22}\end{array}\right).
+  \left( \begin{array}{c} v_x\\ v_y\\ v_z \end{array} \right)
+=
+  \left(\begin{array}{c} 
+    m_{00}\!v_x + m_{01}\!v_y + m_{02}\!v_z\\
+    m_{10}\!v_x + m_{11}\!v_y + m_{12}\!v_z\\
+    m_{20}\!v_x + m_{21}\!v_y + m_{22}\!v_z
+  \end{array}\right)
+$$
+
+\subsection{Les notations avec OpenGL}
+Avec \opengl, on utilise les vecteurs en ligne d'abord et les
+matrices en colonne d'abord~:
+$$
+V'' = \left( \begin{array}{ccc} v_x & v_y & v_z\\ \end{array} \right)
+$$
+$$
+M'' = \left( \begin{array}{ccc} m_{00} & m_{10} & m_{20}\\ m_{01} & m_{11} & m_{21}\\ m_{02} & m_{12} & m_{22} \end{array} \right)
+$$
+La multiplication d'une matrice par un vecteur ou un point est donnée par~:
+$$
+V''' = V''.M'' = 
+  \left( \begin{array}{ccc} v_x & v_y & v_z\\ \end{array} \right).
+  \left( \begin{array}{ccc} m_{00} & m_{10} & m_{20}\\ m_{01} & m_{11} & m_{21}\\ m_{02} & m_{12} & m_{22} \end{array} \right)
+$$
+$$
+=  \begin{array}{ccc} 
+    ( (m_{00}\!v_x + m_{01}\!v_y + m_{02}\!v_z) & (m_{10}\!v_x + m_{11}\!v_y + m_{12}\!v_z) & (m_{20}\!v_x + m_{21}\!v_y + m_{22}\!v_z) )
+  \end{array}
+$$
+
+\subsection{Mathématiques vs OpenGL}
+On voit donc que les conventions \opengl et mathématiques pour
+l'écriture des vecteurs et des matrices est différentes.
+
+$$
+\begin{array}{|c|c|}
+\hline
+\mbox{\opengl} & \mbox{Mathématique}\\
+\hline
+  \begin{array}{ccc} 
+    ( m_{00}\!v_x + m_{01}\!v_y + m_{02}\!v_z\\
+    m_{10}\!v_x + m_{11}\!v_y + m_{12}\!v_z\\
+    m_{20}\!v_x + m_{21}\!v_y + m_{22}\!v_z )
+  \end{array}
+  &
+  \left(\begin{array}{c} 
+    m_{00}\!v_x + m_{01}\!v_y + m_{02}\!v_z\\
+    m_{10}\!v_x + m_{11}\!v_y + m_{12}\!v_z\\
+    m_{20}\!v_x + m_{21}\!v_y + m_{22}\!v_z
+  \end{array}\right)\\
+\hline
+  \left(\begin{array}{c} a\\ b\\ c \end{array}\right) &
+  \left(\begin{array}{ccc} a & b & c\\ \end{array}\right)\\
+\hline
+  \left(\begin{array}{ccc} m_{00} & m_{01} & m_{02}\\ m_{10} & m_{11} & m_{12}\\ m_{20} & m_{21} & m_{22}\end{array}\right) &
+  \left( \begin{array}{ccc} m_{00} & m_{10} & m_{20}\\ m_{01} & m_{11} & m_{21}\\ m_{02} & m_{12} & m_{22} \end{array} \right)\\
+\hline
+\end{array}
+$$
+Mais comme nous allons le voir dans la suite, bien que
+les notations soient différentes, les opérations sont exactement les
+mêmes.
+
+\begin{theo}
+La transposée d'un vecteur colonne est un vecteur ligne~:
+$$
+\begin{array}{cc}
+  V = \left( \begin{array}{c} v_x\\ v_y\\ v_z \end{array} \right) &
+  ^{t}V = \left( \begin{array}{ccc} v_x & v_y & v_z \end{array} \right)
+\end{array}
+$$
+La transposée d'un vecteur ligne est un vecteur colonne~:
+$$
+\begin{array}{cc}
+    V = \left( \begin{array}{ccc} v_x & v_y & v_z \end{array} \right) &
+    ^{t}V = \left( \begin{array}{c} v_x\\ v_y\\ v_z \end{array} \right) 
+\end{array}
+$$
+\end{theo}
+
+\begin{theo}
+La transposée d'une matrice est donnée par~:
+$$
+\begin{array}{cc}
+  M = \left( 
+  \begin{array}{ccc} m_{00} & m_{01} & m_{02}\\ m_{10} & m_{11} & m_{12}\\ m_{20} & m_{21} & m_{22} \end{array} 
+  \right) &
+  ^{t}M = \left( \begin{array}{ccc} m_{00} & m_{10} & m_{20}\\ m_{01} & m_{11} & m_{21}\\ m_{02} & m_{12} & m_{22} \end{array} 
+  \right)
+\end{array}
+$$
+\end{theo}
+
+\begin{theo}
+La transposée d'une multiplication est la multiplication des
+transposées dans l'ordre inverse~:
+$$
+^{t}(M.M'') = ^{t}M''.^{t}M
+$$
+L'ordre des multiplication est très important.
+\end{theo}
+
+Finalement, on montre facilement que la manière dont les vecteurs et
+matrices sont représentés avec \opengl et en mathématiques sont équivalentes~:
+$$
+\begin{array}{|c|c|}
+\hline
+\mbox{\opengl}   & \mbox{Mathématiques} \\
+\hline
+V'' = ^{t}V.^{t}M & V' = M.V \\
+\hline
+\end{array}
+$$
+avec $^{t}V = V''$.
+
+\section{Problème}
+Un polyèdre est un solide composé de surfaces planes. 
+On considère les polyèdres suivant~:
+
+\begin{itemize}
+\item[$\bullet$] pyramide à base triangulaire (4 faces, 4 sommets)
+\item[$\bullet$] pyramide à base rectangulaire (5 faces, 5 sommets)
+\item[$\bullet$] cube (6 faces, 8 sommets)
+\item[$\bullet$] dodécaèdre (12 faces, 20 sommets)
+\item[$\bullet$] icosaèdre (20 faces, 12 sommets)
+\end{itemize}
+
+
+L'exercice suivant a pour but vous familiariser avec la géométrie dans
+l'espace et les problématiques que vous rencontrerez dans la suite de
+ce document. Plus le nombre de sommets et de faces sera important,
+plus les calculs seront nombreux. Hormis le choix du repère et des
+sommets, vous pouvez écrire un programme pour les autres
+questions. Adaptez votre choix au temps dont vous disposez et à votre
+aisance. Vous pourrez par la suite choisir des solides plus difficile
+à modéliser.
+
+
+\begin{exo}
+choisir un des polyèdres de la liste précédente. Construire ce
+polyèdre et répondre aux questions~:
+
+\begin{itemize}
+\item[$\bullet$] choisir un repère orthonormé judicieusement!
+\item[$\bullet$] donner les coordonnées de tous ses sommets
+\item[$\bullet$] donner les coordonnées des centres de chaque face (point situé à equidistance des sommets de la face)
+\item[$\bullet$] donner les coordonnées des deux normales (vers l'intérieur et vers l'extérieur) à chaque face
+\item[$\bullet$] pour un point $M$ de coordonnées $\vecteur{x}{y}{z}$, donner une méthode pour savoir si $M$ est à l'intérieur, sur la surface ou à l'extérieur du solide
+\item[$\bullet$] Soient un point $M$ de coordonnées $\vecteur{x}{y}{z}$, un vecteur $\overrightarrow{v}$ de coordonnées $\vecteur{v_x}{v_y}{v_z}$ et un angle $\theta$ inférieur à $90$ degrés. On considère le cône constitué des points $M'$ vérifiant $(\widehat{\overrightarrow{v},\overrightarrow{MM'}})=\theta$. Donner une méthode pour savoir si un sommet du solide est sur, à l'intérieur ou à l'extérieur de ce cône.
+\item[$\bullet$] donner une méthode pour animer ce solide en effectuant des rotations autour de son centre.
+\end{itemize}
+
+\end{exo}
+
+%% \subsection{En mémoire}
+%% \begin{itemize}
+%% \item[$\bullet$] \verb!float vecteur[] = { v_x, v_y, v_z };!
+%% \item[$\bullet$] \verb!float transformation[] =!
+%%   \verb!{ m_00, m_01, m_02,!
+%%   \verb!  m_10, m_11, m_12,!
+%%   \verb!  m_20, m_21, m_22 };!
+%% \end{itemize}
+
+%% \section{Exemple}
+%% \subsubsection{En OpenGL}
+%% \begin{itemize}
+%% \item[$\bullet$]<1-> sommet $V = \left( \begin{array}{ccc} 10 & -10 & 20\\ \end{array}\right)$
+%% \item[$\bullet$]<1-> M Rotation d'axe $Oz$ d'angle $\pi/4$
+%% \item[$\bullet$]<1-> $V' = V.M$
+%% \end{itemize}

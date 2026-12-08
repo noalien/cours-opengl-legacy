@@ -1,0 +1,157 @@
+GLUT, pour \emph{GL Utility Toolkit} \cite{glut,freeglut}, est une API
+haut niveau et multi-plateformes\footnote{La dernière version de GLUT
+serait la 3.7.6 disponible sur le site de Nate
+Robins \cite{naterobinsglut} ; l'API d'origine ne semble plus
+maintenue depuis un certain temps (\~2001). Un projet OpenSource
+existe et porte le nom de \emph{freeglut}, il est actuellement en
+version 2.6 et semble (de mon avis personnel, mis à part un problème
+de \emph{GameMode} mal géré) totalement fonctionnel.} proposant des
+fonctionnalités telles que l'accès aux entrées / sorties (clavier,
+souris et \emph{joystick}), un gestionnaire de menus, un timer et
+quelques modèles pour \opengl. Pour sa simplicité, elle est
+principalement utilisée pour l'apprentissage d'\opengl, néanmoins son
+utilisation reste raisonable dans les projets de petite taille.
+
+\section{Exemples d'utilisation de l'API GLUT}
+
+Nous présentons, dans le \refprog{exemple-glutgl-01}, un premier
+exemple d'utilisation de l'API GLUT permettant d'ouvrir un
+context \opengl et de l'utiliser.
+
+
+\begin{program}{Exemple d'utilisation de l'API GLUT\label{exemple-glutgl-01}}
+/* 
+ * glutGLexemple01 : utilisation d'OpenGL avec la glut ; exemple
+ * minimaliste.
+ *
+ * Auteur : Fares BELHADJ (Lire COPYING) 
+ *
+ * Email : amsi@ai.univ-paris8.fr 
+ *
+ * Date : 10/10/2007
+ */
+
+#if defined(__APPLE__) || defined(MACOSX)
+# include <GLUT/glut.h> /* Ils auraient pu m'eviter ca ! */
+#else
+# include <GL/glut.h>
+#endif
+
+static void glutInitGL  (int w, int h);
+static void glutDisplay (void);
+static void glutIdle    (void);
+
+int main(int argc, char ** argv) {
+  int w = 320, h = 240;
+  glutInit(&argc, argv);
+  glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB);
+  glutInitWindowPosition(0, 0);
+  glutInitWindowSize(w, h);
+  glutCreateWindow("Hello World !");
+  glutInitGL(w, h);
+  glutDisplayFunc(glutDisplay);
+  glutIdleFunc(glutIdle);
+  glutMainLoop();
+  return 0;
+}
+
+/* 
+ * glutInitGL : configurer les options GL avec matrice de projection
+ * reglee sur ortho.
+ */
+static void glutInitGL(int w, int h) {
+  glClearColor(0, 0, 0, 1);
+  glViewport(0, 0, w, h);
+  glMatrixMode(GL_PROJECTION);
+  glLoadIdentity();
+  glOrtho(-2, 2, -2, 2, 0.1, 10);
+  glMatrixMode( GL_MODELVIEW );
+  glLoadIdentity( );
+}
+
+/*
+ * glutDisplay : calculer une rotation dans le repère MODELVIEW puis
+ * dessiner le carre blanc.
+ */
+static void glutDisplay(void) {
+  glClear(GL_COLOR_BUFFER_BIT);
+  glRotatef(0.1, 0, 0, 1);
+  glColor3f( 1, 1, 1);
+  glBegin(GL_QUADS);
+  glVertex3f( 0.0f, 1.0f, -3.0f);
+  glVertex3f( 0.0f, 0.0f, -3.0f);
+  glVertex3f( 1.0f, 0.0f, -3.0f);
+  glVertex3f( 1.0f, 1.0f, -3.0f);
+  glEnd();
+  glutSwapBuffers();
+}
+
+/*
+ * glutIdle : fonction appelee a chaque tour de boucle dans
+ * glutLoop().
+ */
+static void glutIdle(void) {
+  glutPostRedisplay();
+}
+\end{program}
+
+\section{\texttt{Makefile} pour l'utilisation conjointe de l'API SDL et \opengl}
+
+Enfin, ci-après (cf. \refprog{glut-makefile}), un exemple de
+fichier \texttt{Makefile} adapté à des projets codés en langage C et
+utilisant les APIs GLUT et \opengl.
+
+
+\begin{program}{Exemple de \texttt{Makefile} prenant en compte l'API GLUT\label{glut-makefile}}
+#  Makefile 
+#  Auteur : Fares BELHADJ (Lire COPYING)
+#  Email  : amsi@ai.univ-paris8.fr
+#  Date   : 12/10/2007
+
+SHELL = /bin/sh
+#definition des commandes utilisees
+CC = gcc
+ECHO = echo
+RM = rm -f
+TAR = tar
+MKDIR = mkdir
+CHMOD = chmod
+CP = cp
+#declaration des options du compilateur
+PG_FLAGS =
+CPPFLAGS = -I. -I/usr/X11R6/include
+CFLAGS = -Wall -O2 $(PG_FLAGS)
+LDFLAGS = -lm -L/usr/X11R6/lib -lGL -lGLU -lglut
+#definition des fichiers et dossiers
+PROGNAME = glutGLexemple01
+PACKAGE=$(PROGNAME)
+VERSION = 1.0
+distdir = $(PACKAGE)-$(VERSION)
+HEADERS = 
+SOURCES = window.c
+EXTRAFILES = COPYING Makefile
+OBJ = $(SOURCES:.c=.o)
+DISTFILES = $(SOURCES) $(EXTRAFILES) $(HEADERS)
+
+all: $(PROGNAME)
+
+$(PROGNAME): $(OBJ)
+        $(CC) $(OBJ) $(LDFLAGS) -o $(PROGNAME)
+
+%.o: %.c
+        $(CC) $(CPPFLAGS) $(CFLAGS) -c $<
+
+dist: distdir
+        $(CHMOD) -R a+r $(distdir)
+        $(TAR) zcvf $(distdir).tgz $(distdir)
+        $(RM) -r $(distdir)
+distdir: $(DISTFILES)
+        $(RM) -r $(distdir)
+        $(MKDIR) $(distdir)
+        $(CHMOD) 777 $(distdir)
+        $(CP) -rf $(DISTFILES) $(distdir)
+clean:
+        @$(RM) $(PROGNAME) $(OBJ) *~ $(distdir).tgz gmon.out core.*
+\end{program}
+
+

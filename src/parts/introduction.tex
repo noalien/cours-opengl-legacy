@@ -1,0 +1,78 @@
+\section{Présentation}
+Le but du présent cours est d'exposer les principales
+fonctionnalités\footnote{Si vous souhaitez consulter une référence
+  plus complète, reprenant en détail les fonctionnalités de l'API,
+  l'ouvrage \emph{The OpenGL Programming Guide - The Red book}
+  \cite{redbook} reste incontournable. L'édition liée à la version 1.1
+  d'\opengl est disponible gratuitement sur
+  \url{http://www.opengl.org/documentation/red_book} et demeure
+  suffisante pour une introduction à la programmation de cette API.}
+de l'API \opengl et de les mettre en \oe{}uvre à l'aide d'exemples
+simples. Vous serez alors amener à utiliser ces acquis dans le cadre
+d'un projet personnel plus complexe. La liste des projets proposés est
+donnée en annexe \ref{chap-projets}. Le choix du projet à réaliser doit
+être fait par email et en concertation avec les enseignants encadrant
+ce cours.
+
+Ce document est en constante évolution, si vous y découvrez des
+erreurs ou coquilles, n'hésitez pas à contacter les auteurs.  Préférez
+l'utilisation d'un lecteur pdf supportant les liens hypertextes car de
+nombreux liens vous conduisent vers des sources de documentation.
+
+Les exercices sont donnés pour entrainer le lecteur aux différentes
+techniques exposées.
+
+\section{Conventions de nommage}
+L'API OpenGL adopte une convention de nommage proche de celle utilisée
+en langage Java \cite{javaCodeConv}. L'ensemble des éléments provenant
+de l'API OpenGL sont préfixés des deux lettres \texttt{gl}. Ces
+lettres se présentent en minuscule pour les fonctions et en majuscule
+pour les macros et types de données\footnote{Au préfixe près, il en
+est de même pour les APIs GLU, GLUT, SDL ou encore GLEW.}. Ainsi une
+fonction OpenGL peut prendre la forme suivante :
+$$
+\mbox{\texttt{gl\textbf{NomCourt}\{u\}\{bsifd\}\{v\}(type1 v1, type2 v2, ...);}}
+$$
+où le nom court étant le nom de la fonctionnalité. Il peut être suffixé
+d'éléments informant sur la nature et le type de données d'un
+sous-ensemble ou de l'intégralité des arguments de la fonction : 
+\begin{itemize}
+\item La présence de la lettre \texttt{u} indique que le type de
+  données du ou des argument(s) ciblé(s) est non signé. Ce suffixe
+  n'est valable que dans les cas où il serait suivi de \texttt{b},
+  \texttt{s} ou \texttt{i} ;
+\item La présence d'une des lettres \{\texttt{b, s, i, f, d}\} indique
+  le type de données du ou des argument(s) ciblé(s). Nous donnons, ci
+  après, le type en fonction de la lettre présentée :
+  \begin{itemize}
+  \item[\textbf{\texttt{b}}~] indique un mot (ou \textit{byte}) qui
+  serait l'équivalent, en langage C, d'un \texttt{char}. Le type de
+  données OpenGL correspondant est le \texttt{GLbyte}, l'espace
+  mémoire occupé est de 8 bits ;
+  \item[\textbf{\texttt{s}}~] indique un entier court qui serait
+  l'équivalent, en langage C, d'un \texttt{short}. Le type de données
+  OpenGL correspondant est le \texttt{GLshort}, l'espace mémoire
+  occupé est de 16 bits ;
+  \item[\textbf{\texttt{i}}~] indique un entier qui serait
+  l'équivalent, en langage C, d'un \texttt{int} ou d'un
+  \texttt{long}. Le type de données OpenGL correspondant est le
+  \texttt{GLint} le \texttt{GLsizei}, l'espace mémoire occupé est de 32
+  bits ;
+  \item[\textbf{\texttt{f}}~] indique un nombre à virgule flottante
+  sur 32 bits qui serait l'équivalent, en langage C, d'un
+  \texttt{float}. Le type de données OpenGL correspondant est le
+  \texttt{GLfloat} ou le \texttt{GLclampf} ;
+  \item[\textbf{\texttt{d}}~] indique un nombre à virgule flottante
+  sur 64 bits qui serait l'équivalent, en langage C, d'un
+  \texttt{double}. Le type de données OpenGL correspondant est le
+  \texttt{GLdouble} ou le \texttt{GLclampd}.
+  \end{itemize}
+\item La présence de la lettre \texttt{v} indique que le ou les
+  arguments ciblés sont des vecteurs (des tableaux de données).
+\end{itemize}
+
+%% \section{Organisation}
+%% \begin{itemize}
+%% \item la partie \label{algebrelineaire} : rappels de géométrie et algèbre linéaire
+%% \item la partie \label{eclairage} : éclairage OpenGL
+%% \end{itemize}

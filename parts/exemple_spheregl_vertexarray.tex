@@ -1,0 +1,331 @@
+\begin{program}{Sphère avec des Vertex Arrays\label{Sphère avec des Vertex Arrays}}
+/* 
+ * Exemple d'éclairage avec dessin de sphere.
+ * Auteur : Fares BELHADJ (Lire COPYING)
+ * Email  : amsi@ai.univ-paris8.fr
+ * Date   : 22/10/2007
+ *
+ *
+ * Modified : 16/12/2009
+ * Dominique Sobczyk
+ * dom@ai.univ-paris8.Fr
+ * changing old style glbegin/glend with new style array
+ */
+
+# include <math.h>
+# include <stdio.h>
+# include <stdlib.h>
+# if defined(__APPLE__) || defined(MACOSX)
+# include <GLUT/glut.h> /* Ils auraient pu m'eviter ca ! */
+# else
+# include <GL/glut.h>
+# endif
+
+static        void myInitGL   (void);
+static        void myReshape  (int l, int h);
+static        void myDisplay  (void);
+static        void myIdle     (void);
+static        void mySpecialKeyboard(int k, int x, int y);
+static        void myKeyboard (unsigned char k, int x, int y);
+static inline void myFPS(void);
+int initSphere(int slices, int stacks);
+
+static int pause = 0, melon = 20, concombre = 10;
+
+GLfloat *sphereVertex    = NULL;
+GLfloat *sphereNormal    = NULL;
+GLfloat *sphereColor     = NULL;
+unsigned long nbquads    = 0;
+unsigned long nbvertices = 0;
+
+# define SUCCESS        0x00
+# define ERROR_NOMEMORY 0x01
+# define FREE(a) if ((a)!=NULL) { free((a)); (a) = NULL; }
+
+/* un tout petit nain */
+int main(int argc, char ** argv) {
+  int w = 640, h = 480;
+  glutInit(&argc, argv);
+  glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH);
+  glutInitWindowPosition(0, 0);
+  glutInitWindowSize(w, h);
+  glutCreateWindow("Hello le world !");
+  myInitGL();
+  glutDisplayFunc(myDisplay);
+  glutIdleFunc(myIdle);
+  glutReshapeFunc(myReshape);
+  glutSpecialFunc(mySpecialKeyboard);
+  glutKeyboardFunc(myKeyboard);
+  glutMainLoop();
+  return 0;
+}
+
+/* 
+ * myInitGL : configurer les parametres GL.
+ */
+static void myInitGL(void) {
+  glShadeModel(GL_SMOOTH);
+  glDepthFunc(GL_LEQUAL);
+  glFrontFace(GL_CCW);
+  glCullFace(GL_BACK);
+  glClearColor(0, 0, 0, 0);
+  glClearDepth(1.0);
+  glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
+  glDisable(GL_CULL_FACE);
+  glEnable(GL_DEPTH_TEST);
+  glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+  glDisable(GL_LIGHTING);
+  glDisable(GL_LIGHT0);
+  
+  if ( initSphere(concombre, melon) != SUCCESS ) {
+    fprintf ( stdout, "Impossible d'allouer la mÃ©moire pour initialiser la sphere" );
+    exit(0);
+  }
+}
+
+/* 
+ * myReshape : modifier la matrice de projection selon le
+ * redimensionnement de la fenetre glut.
+ */
+static void myReshape(int l, int h) {
+  glViewport(0, 0, l, h);
+  glMatrixMode(GL_PROJECTION);
+  glLoadIdentity();
+  gluPerspective(45.0, l / (float)h, 0.1, 100.0);
+  glMatrixMode( GL_MODELVIEW );
+  glLoadIdentity( );
+}
+
+/*
+ * myIdle : fonction appelee a chaque tour de boucle dans
+ * glutLoop().
+ */
+static void myIdle(void) {
+  myFPS();
+  glutPostRedisplay();
+}
+
+static void mySpecialKeyboard(int k, int x, int y) {
+  switch (k)
+  {
+    case GLUT_KEY_UP:
+      concombre++;
+      goto etiquette;
+    case GLUT_KEY_DOWN:
+      concombre--;
+      goto etiquette;
+    case GLUT_KEY_RIGHT:
+      melon++;
+      goto etiquette;
+    case GLUT_KEY_LEFT:
+      melon--;
+    etiquette:
+      initSphere(concombre, melon);
+    break;
+  }
+}
+
+static void myKeyboard(unsigned char k, int x, int y) {
+  GLint v[2];
+  switch(k) {
+    case ' ':
+    case 'p':
+      pause = !pause;
+    break;
+    case 'w':
+      glGetIntegerv(GL_POLYGON_MODE, v);
+      if(v[0] == GL_FILL)
+        glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
+      else
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+      break;
+    case 'f':
+      glGetIntegerv(GL_SHADE_MODEL, v);
+      if(v[0] == GL_FLAT)
+        glShadeModel(GL_SMOOTH);
+      else
+        glShadeModel(GL_FLAT);
+      break;
+    case 'l':
+      if(glIsEnabled(GL_LIGHTING)) {
+        glDisable(GL_LIGHTING);
+        glDisable(GL_LIGHT0);
+      } else {
+        glEnable(GL_LIGHTING);
+        glEnable(GL_LIGHT0);
+      }
+    break;
+    case 27:
+    case 'q':
+      exit(0);
+    default:
+      break;
+  }
+}
+
+/*
+ * myDisplay : calculer une rotation puis une translation dans le repere
+ * MODELVIEW puis dessiner le triangle colore. incrementer l'angle de rotation.
+ */
+static void myDisplay(void) {
+  static float a = 0.0;
+
+  /* On efface les buffers et on met la matrice de transformation a zero */
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  glLoadIdentity();
+  glTranslatef(0.0f,0.0f,-3.5f);
+  glRotatef(a, 0, 1, 0);
+  
+  /* On active les tableaux */
+  glEnableClientState ( GL_VERTEX_ARRAY );
+  glEnableClientState ( GL_COLOR_ARRAY );
+  glEnableClientState ( GL_NORMAL_ARRAY );
+  
+  glColorPointer  ( 3, GL_FLOAT, 0, sphereColor );
+  glNormalPointer ( GL_FLOAT, 0, sphereNormal );
+  glVertexPointer ( 3, GL_FLOAT, 0, sphereVertex );
+
+  glDrawArrays ( GL_QUADS, 0, nbvertices );
+
+  glDisableClientState ( GL_VERTEX_ARRAY );
+  glDisableClientState ( GL_COLOR_ARRAY );
+  
+  if(!pause)
+    a += 0.2;
+  glutSwapBuffers();
+}
+
+int initSphere ( int slices, int stacks ) {
+  int l_iErr = SUCCESS;
+  /* Calcul de nombre de quads et de sommets */
+  nbquads    = concombre * melon;
+  nbvertices = nbquads * 4;
+  
+  /* Allocation de 3 GLfloat par sommet */
+  if ( sphereVertex == NULL ) {
+    sphereVertex = malloc ( 3 * nbvertices * sizeof *sphereVertex );
+  }
+
+  /* Allocation de 3 GLfloat par normale */
+  if ( sphereNormal == NULL ) {
+    sphereNormal = malloc ( 3 * nbvertices * sizeof *sphereNormal );
+  }
+
+  /* Allocation de 3 GLfloat par couleur */
+  if ( sphereColor == NULL ) {
+    sphereColor = malloc ( 3 * nbvertices * sizeof *sphereColor );
+  }
+
+  if ( sphereVertex == NULL
+      || sphereNormal == NULL
+      || sphereColor  == NULL ) {
+    FREE(sphereVertex);
+    FREE(sphereNormal);
+    FREE(sphereColor);
+    l_iErr = ERROR_NOMEMORY;
+  }
+
+  /* Remplissage de nos tableaux */
+  if ( l_iErr == SUCCESS ) {
+    int i,j;
+    float theta, phi, r[2], x[2], y[2], z[2];
+    unsigned long indexn = 0;
+    unsigned long indexv = 0;
+    unsigned long indexc = 0;
+    
+    for(i = 0; i < concombre; i++) {
+      phi  = -M_PI_2 + i * M_PI / concombre;
+      y[0] = sin(phi);
+      y[1] = sin(phi + M_PI / concombre);
+      r[0] = cos(phi);
+      r[1] = cos(phi + M_PI / concombre);
+      for(j = 0; j < melon; j++) {
+        theta = j * 2.0 * M_PI / melon;
+        x[0] = cos(theta);
+        x[1] = cos(theta + 2.0 * M_PI / melon);
+        z[0] = sin(theta);
+        z[1] = sin(theta + 2.0 * M_PI / melon);
+
+        /* les 4 sommets du quad :
+         *  M       M
+         *   +------+
+         *   |      |
+         *   |      |
+         *   |      |
+         *   +------+
+         *   M      M
+         */
+        /* 1er sommet */
+        sphereNormal[indexn++] = r[0] * x[0];
+        sphereNormal[indexn++] = y[0];
+        sphereNormal[indexn++] = r[0] * z[0];
+
+        sphereVertex[indexv++] = r[0] * x[0];
+        sphereVertex[indexv++] = y[0];
+        sphereVertex[indexv++] = r[0] * z[0];
+
+        sphereColor[indexc++]  = 1; /* composante de couleur Rouge */
+        sphereColor[indexc++]  = 0; /* composante de couleur Verte */
+        sphereColor[indexc++]  = 0; /* composante de couleur Bleue */
+
+        /* 2eme sommet */
+        sphereNormal[indexn++] = r[0] * x[1];
+        sphereNormal[indexn++] = y[0];
+        sphereNormal[indexn++] = r[0] * z[1];
+
+        sphereVertex[indexv++] = r[0] * x[1];
+        sphereVertex[indexv++] = y[0];
+        sphereVertex[indexv++] = r[0] * z[1];
+
+        sphereColor[indexc++]  = 0; /* composante de couleur Rouge */
+        sphereColor[indexc++]  = 1; /* composante de couleur Verte */
+        sphereColor[indexc++]  = 0; /* composante de couleur Bleue */
+
+        /* 3eme sommet */
+        sphereNormal[indexn++] = r[1] * x[1];
+        sphereNormal[indexn++] = y[1];
+        sphereNormal[indexn++] = r[1] * z[1];
+
+        sphereVertex[indexv++] = r[1] * x[1];
+        sphereVertex[indexv++] = y[1];
+        sphereVertex[indexv++] = r[1] * z[1];
+
+        sphereColor[indexc++]  = 0; /* composante de couleur Rouge */
+        sphereColor[indexc++]  = 0; /* composante de couleur Verte */
+        sphereColor[indexc++]  = 1; /* composante de couleur Bleue */
+        
+        /* 4eme sommet */
+        sphereNormal[indexn++] = r[1] * x[0];
+        sphereNormal[indexn++] = y[1];
+        sphereNormal[indexn++] = r[1] * z[0];
+
+        sphereVertex[indexv++] = r[1] * x[0];
+        sphereVertex[indexv++] = y[1];
+        sphereVertex[indexv++] = r[1] * z[0];
+
+        sphereColor[indexc++]  = 0; /* composante de couleur Rouge */
+        sphereColor[indexc++]  = 0; /* composante de couleur Verte */
+        sphereColor[indexc++]  = 1; /* composante de couleur Bleue */
+      }
+    }
+  }
+  
+  return l_iErr;
+}
+
+/*
+ * myFPS : compter le nombre de frames affiches. imprimer le
+ * framerate toutes les 5 secondes.
+ */
+static inline void myFPS(void) {
+  unsigned int t;
+  static unsigned int t0 = 0, f = 0;
+  f++;
+  t = glutGet(GLUT_ELAPSED_TIME);
+  if(t - t0 > 5000) {
+    fprintf ( stderr, "glutFPS:\%6d\n", (int)(1000.0 * f / (t - t0)) );
+    t0 = t;
+    f  = 0;
+  }
+}
+\end{program}

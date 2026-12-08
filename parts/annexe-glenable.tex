@@ -1,0 +1,472 @@
+\vspace{4cm}
+\begin{sidewaystable}[!h]
+%  \begin{table}[!h]
+%    \begin{center}
+      \begin{tabular}{|p{7cm}|p{10cm}|p{6cm}|}
+        \hline
+        Valeur & Description si activé & Remarques\\
+        \hline
+        \verb!GL_ALPHA_TEST!
+        & effectue le test alpha
+        & \verb!glAlphaFunc! \\
+        \hline
+        \verb!GL_AUTO_NORMAL! 
+        & génére automatiquement les normales si \verb!GL_MAP2_VERTEX_3! ou \verb!GL_MAP2_VERTEX_4! est utilisé pour générer les sommets
+        & \verb!glMap2!
+        \\
+        \hline       
+        \verb!GL_BLEND!       
+        & mélange les couleurs calculées du fragment avec les valeurs des buffers de couleur
+        & \verb!glBlendFunc!
+        \\
+        \hline
+        \verb!GL_CLIP_PLANEi!
+        & effectue le clipping géométrique en fonction du plan utilisateur i
+        & \verb!glClipPlane!
+        \\
+        \hline
+        \verb!GL_COLOR_LOGIC_OP! 
+        & application de l'opération logique sélectionnée aux couleurs calculées du fragment et des valeurs du buffer de couleur
+        & \verb!glLogicOp!
+        \\
+        \hline
+        \verb!GL_COLOR_MATERIAL!
+        & la couleur courante sert de paramètre(s) de couleurs de matériel 
+        & \verb!glColorMaterial!
+        \\
+        \hline
+        \verb!GL_COLOR_SUM!
+        & lorsqu'aucun fragment shader n'est activé, ajoute la couleur secondaire à la valeur de couleur calculée du fragment 
+        & \verb!glSecondaryColor!
+        \\
+        \hline
+        \verb!GL_COLOR_TABLE!
+        & recherche dans une table de couleur des valeurs de couleur RGBA entrantes
+        & \verb!glColorTable!
+        \\
+        \hline
+        \verb!GL_CONVOLUTION_1D!
+        & opération de convolution $1D$ sur les valeurs de couleur RGBA entrantes
+        & \verb!glConvolutionFilter1D!
+        \\
+        \hline
+        \verb!GL_CONVOLUTION_2D!
+        & opération de convolution $2D$ sur les valeurs de couleur RGBA entrantes
+        & \verb!glConvolutionFilter2D!
+        \\
+        \hline
+        \verb!GL_CULL_FACE!
+        & gestion des faces cachées en fonction du positionnement en coordonnées fenêtre
+        & \verb!glCullFace!
+        \\
+        \hline
+        \verb!GL_DEPTH_TEST!
+        & comparaison et mise à jour du buffer de profondeur
+        & \verb!glDepthFunc!, \verb!glDepthRange!
+        \\
+        \hline
+      \end{tabular}
+      \caption{Valeurs possibles pour glEnable et glDisable -- 1}
+      \label{table:glenable-1}
+%  \end{center}
+%\end{table}
+      \end{sidewaystable}
+\newpage
+\vspace{4cm}
+\begin{sidewaystable}[!h]
+%  \begin{table}[!h]
+%    \begin{center}
+      \begin{tabular}{|p{7cm}|p{10cm}|p{4cm}|}
+        \hline
+        Valeur & Description si activé & Remarques\\
+        \hline
+        \verb!GL_DITHER!
+        & tramage de couleurs avant l'écriture dans le buffer de couleur
+        & 
+        \\
+        \hline
+        \verb!GL_FOG!
+        & lorsqu'aucun fragment shader n'est activé, mélange la couleur de brouillard à la couleur post-texturée.
+        & \verb!glFog!
+        \\
+        \hline
+        \verb!GL_HISTOGRAM!
+        & calcul d'histogramme des valeurs de couleurs RGBA
+        & \verb!glHistogram!
+        \\ 
+        \hline
+        \verb!GL_INDEX_LOGIC_OP!
+        & applique l'opération logique courante sélectionnée à l'indice entrant et aux indices du buffer de couleur
+        & \verb!glLogicOp!
+        \\
+        \hline
+        \verb!GL_LIGHTi! 
+        & inclut la lumière i dans l'évaluation de l'équation d'éclairage
+        & \verb!glLightModel!, \verb!glLight!
+        \\
+        \hline
+        \verb!GL_LIGHTING!
+        & lorsqu'aucun vertex shader n'est activé, utilise les paramètres d'éclairage pour calculer la valeur ou l'indice de couleur d'un sommet
+        & \verb!glMaterial!, \verb!glLightModel!, \verb!glLight!
+        \\
+        \hline
+        \verb!GL_LINE_SMOOTH!
+        & affiche les lignes avec un filtrage correct. Sinon, affiche les lignes aliasées.
+        & glLineWidth
+        \\
+        \hline
+        \verb!GL_LINE_STIPPLE! 
+        & utilise le pointillage sélectionné pour afficher les lignes
+        & \verb!glLineStipple!
+        \\
+        \hline
+        \verb!GL_MAP1_COLOR_4!
+        & les appels à \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent des valeurs RGBA
+        & \verb!glMap1!
+        \\
+        \hline
+        \verb!GL_MAP1_INDEX!
+        & les appels à \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent des indices de couleur
+        & \verb!glMap1!
+        \\
+        \hline
+        \verb!GL_MAP1_NORMAL!
+        & les appels à \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent les normales
+        & \verb!glMap1!
+        \\
+        \hline
+        \verb!GL_MAP1_TEXTURE_COORD_1!
+        & les appels à \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent les coordonnées de texture s
+        & \verb!glMap1!
+        \\
+        \hline
+      \end{tabular}
+      \caption{Valeurs possibles pour glEnable et glDisable -- 2}
+      \label{table:glenable-2}
+%  \end{center}
+%\end{table}
+      \end{sidewaystable}
+
+\newpage
+\vspace{4cm}
+\begin{sidewaystable}[!h]
+%  \begin{table}[!h]
+%    \begin{center}
+      \begin{tabular}{|p{7cm}|p{10cm}|p{4cm}|}
+        \hline
+        Valeur & Description si activé & Remarques\\
+        \hline        
+        \verb!GL_MAP1_TEXTURE_COORD_2!
+        & les appels à \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent les coordonnées de texture s et t
+        & \verb!glMap1!
+        \\
+        \hline
+        \verb!GL_MAP1_TEXTURE_COORD_3!
+        & If enabled, calls to \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent les coordonnées de texture s, t, et r 
+        & \verb!glMap1!
+        \\
+        \hline
+        \verb!GL_MAP1_TEXTURE_COORD_4!
+        &  les appels à \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent les coordonnées de texture s, t, r, et q
+        & \verb!glMap1!
+        \\
+        \hline
+        \verb!GL_MAP1_VERTEX_3!
+        & les appels à \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent les coordonnées de sommet x, y, and z
+        & \verb!glMap1!
+        \\
+        \hline
+        \verb!GL_MAP1_VERTEX_4! 
+        & les appels à \verb!glEvalCoord1!, \verb!glEvalMesh1!, et \verb!glEvalPoint1! générent les coordonnées homogènes de sommet x, y, z, and w
+        & \verb!glMap1!
+        \\
+        \hline
+        \verb!GL_MAP2_COLOR_4!
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2!, et \verb!glEvalPoint2! générent les valeurs RGBA
+        & \verb!glMap2!
+        \\
+        \hline
+        \verb!GL_MAP2_INDEX!
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2!, et \verb!glEvalPoint2! générent les indices de couleur
+        & \verb!glMap2!
+        \\
+        \hline
+        \verb!GL_MAP2_NORMAL!
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2!, et \verb!glEvalPoint2! générent les normales
+        & \verb!glMap2!
+        \\
+        \hline
+        \verb!GL_MAP2_TEXTURE_COORD_1! 
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2!, et \verb!glEvalPoint2! générent les coordonnées de texture s
+        & \verb!glMap2!
+        \\
+        \hline                        
+        \verb!GL_MAP2_TEXTURE_COORD_2!
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2!, et \verb!glEvalPoint2! générent les coordonnées de texture s et t
+        & \verb!glMap2!
+        \\
+        \hline                        
+      \end{tabular}
+      \caption{Valeurs possibles pour glEnable et glDisable -- 3}
+      \label{table:glenable-3}
+%  \end{center}
+%\end{table}
+      \end{sidewaystable}
+
+\newpage
+\vspace{4cm}
+\begin{sidewaystable}[!h]
+%  \begin{table}[!h]
+%    \begin{center}
+      \begin{tabular}{|p{7cm}|p{10cm}|p{4cm}|}
+        \hline
+        Valeur & Description si activé & Remarques\\
+        \hline                                
+        \verb!GL_MAP2_TEXTURE_COORD_3!
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2!, et \verb!glEvalPoint2! générent les coordonnées de texture s, t et r
+        & \verb!glMap2!
+        \\
+        \hline
+        \verb!GL_MAP2_TEXTURE_COORD_4!
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2! et \verb!glEvalPoint2! générent les coordonnées de texture s, t, r, et q
+        & \verb!glMap2!
+        \\
+        \hline
+        \verb!GL_MAP2_VERTEX_3!
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2! et \verb!glEvalPoint2! générent les coordonnées de sommet x, y, and z
+        & \verb!glMap2!
+        \\
+        \hline
+
+        \verb!GL_MAP2_VERTEX_4!
+        & les appels à \verb!glEvalCoord2!, \verb!glEvalMesh2!, et \verb!glEvalPoint2! générent les coordonnées homogènes de sommet x, y, z et w
+        & \verb!glMap2!
+        \\
+        \hline
+                        
+        \verb!GL_MINMAX!
+        & calcule le minimum et le maximum des valeurs de couleur RGBA entrantes 
+        & \verb!glMinmax!
+        \\
+        \hline
+
+        \verb!GL_MULTISAMPLE!
+        & utilise plusieurs échantillons de fragment pour le calcul de la couleur finale d'un pixel
+        & \verb!glSampleCoverage!
+        \\
+        \hline
+
+        \verb!GL_NORMALIZE!
+        & lorsqu'aucun vertex shader n'est activé, les vecteurs normaux sont normalisés après transformation et avant le calcul d'éclairage. Cette méthode est souvent moins efficace que \verb!GL_RESCALE_NORMAL!
+        & \verb!glNormal! et \verb!glNormalPointer!
+        \\
+        \hline
+
+        \verb!GL_POINT_SMOOTH!
+        & affiche les points avec filtrage. Sinon, affiche les points aliasés
+        & \verb!glPointSize!
+        \\
+        \hline
+
+        \verb!GL_POINT_SPRITE!
+        & calcule les coordonnées de texture pour les points en fonction de l'environnement de texturage et des paramétres du point. Sinon, les coordonnées de texture sont constantes suivant les points
+        & 
+        \\
+        \hline
+
+      \end{tabular}
+      \caption{Valeurs possibles pour glEnable et glDisable -- 4}
+      \label{table:glenable-4}
+%  \end{center}
+%\end{table}
+      \end{sidewaystable}
+
+\newpage
+\vspace{4cm}
+\begin{sidewaystable}[!h]
+%  \begin{table}[!h]
+%    \begin{center}
+      \begin{tabular}{|p{7cm}|p{10cm}|p{4cm}|}
+        \hline
+        Valeur & Description si activé & Remarques\\
+        \hline                                
+
+        \verb!GL_POLYGON_OFFSET_FILL!
+        & si le mode de rendu polygonal est \verb!GL_FILL!, un offset est ajouté aux valeurs de profondeur au fragment du polygone avant la comparaison des profondeurs
+        & \verb!glPolygonOffset!
+        \\
+        \hline
+
+        \verb!GL_POLYGON_OFFSET_LINE!
+        & si le mode de rendu polygonal est \verb!GL_LINE!, un offset est ajouté aux valeurs de profondeur au fragment du polygone avant la comparaison des profondeurs
+        & \verb!glPolygonOffset!
+        \\
+        \hline
+
+        \verb!GL_POLYGON_OFFSET_POINT!
+        & si le mode de rendu polygonal est \verb!GL_POINT!, un offset est ajouté aux valeurs de profondeur au fragment du polygone avant la comparaison des profondeurs
+        & \verb!glPolygonOffset!
+        \\
+        \hline
+
+        \verb!GL_POLYGON_SMOOTH!
+        & affiche les polygones filtrés lorsque l'alpha est activé et que le mode de tri est face vers dos (sinon le filtre sera erroné). Sinon, affiche les polygone aliasé
+        & 
+        \\
+        \hline
+
+        \verb!GL_POLYGON_STIPPLE!
+        & utilise le pointillage de polygone courant pour le rendu des polygones
+        & \verb!glPolygonStipple!
+        \\
+        \hline
+        \verb!GL_POST_COLOR_MATRIX_COLOR_TABLE!
+        & recherche dans une table de couleur sur les valeurs de couleur RGBA après la transformation par la matrice de couleur
+        & \verb!glColorTable!
+        \\
+        \hline
+
+        \verb!GL_POST_CONVOLUTION_COLOR_TABLE!
+        & recherche dans une table de couleur sur les valeurs de couleur RGBA après convolution
+        & \verb!glColorTable!
+        \\
+        \hline
+
+        \verb!GL_RESCALE_NORMAL!
+        & lorsqu'aucun vertex shader n'est activé, les vecteurs normaux sont mis à l'échelle par un facteur calculé à partir de la matrice de modélisation--visualisation après transformation et après éclairage. Si la matrice de modélisation--visualisation met à l'échelle l'espace uniformément, ça a pour effet de restaurer les normales transformées à une longueur unitaire. Cette méthode est souvent plus efficace que \verb!GL_NORMALIZE!
+        & \verb!glNormal! et \verb!glNormalPointer!
+        \\
+        \hline
+
+      \end{tabular}
+      \caption{Valeurs possibles pour glEnable et glDisable -- 5}
+      \label{table:glenable-5}
+%  \end{center}
+%\end{table}
+      \end{sidewaystable}
+
+\newpage
+\vspace{4cm}
+\begin{sidewaystable}[!h]
+%  \begin{table}[!h]
+%    \begin{center}
+      \begin{tabular}{|p{7cm}|p{10cm}|p{4.7cm}|}
+        \hline
+        Valeur & Description si activé & Remarques\\
+        \hline                                
+
+        \verb!GL_SAMPLE_ALPHA_TO_COVERAGE!
+        & calcule une valeur de couverture temporaire où chaque bit est déterminé par la valeur alpha à la position de l'échantillon correspondant. La valeur de couverture temporaire est alors ANDED avec la valeur de couverture du fragment
+        & 
+        \\
+        \hline
+
+        \verb!GL_SAMPLE_ALPHA_TO_ONE!
+        & chaque valeur alpha d'échantillon est remplacée par la valeur alpha maximale
+        & 
+        \\
+        \hline
+
+        \verb!GL_SAMPLE_COVERAGE!
+        & la couverture du fragment est ANDED avec la valeur de couverture temporaire. Si \verb!GL_SAMPLE_COVERAGE_INVERT! est mis à \verb!GL_TRUE!, ça inverse la valeur de couverture
+        & \verb!glSampleCoverage!
+        \\        
+        \hline
+
+        \verb!GL_SEPARABLE_2D!
+        & effectue une convolution $2D$ en utilisant un filtre séparable sur les valeurs de couleur RGBA entrantes
+        & \verb!glSeparableFilter2D!
+        \\
+        \hline
+
+        \verb!GL_SCISSOR_TEST!
+        & rejète les fragments (i.e. ne sont pas traités) qui sont hors du rectangle de césure
+        & \verb!glScissor!
+        \\
+        \hline
+
+        \verb!GL_STENCIL_TEST!
+        & effectue un test stencil et met à jour le buffer stencil
+        & \verb!glStencilFunc! et \verb!glStencilOp!
+        \\
+        \hline
+
+        \verb!GL_TEXTURE_1D!
+        & lorsqu'aucun fragment shader n'est activé, un texturage $1D$ est effectué (si le texturage $2D$, $3D$ ou cube-map n'est pas aussi activé)
+        & \verb!glTexImage1D!
+        \\
+        \hline
+
+        \verb!GL_TEXTURE_2D!
+        & lorsqu'aucun fragment shader n'est activé, un texturage $2D$ est effectué (si le texturage $3D$ ou cube-map n'est pas activé)
+        & \verb!glTexImage2D!
+        \\
+        \hline
+
+        \verb!GL_TEXTURE_3D!
+        & lorsqu'aucun fragment shader n'est activé, un texturage $3D$ est effectué (si le texturage cube-map n'est pas activé)
+        & \verb!glTexImage3D!
+        \\
+        \hline
+        \verb!GL_TEXTURE_CUBE_MAP!
+        & lorsqu'aucun fragment shader n'est activé, un texturage cube-map est effectué
+        & \verb!glTexImage2D!
+        \\
+        \hline                                
+
+      \end{tabular}
+      \caption{Valeurs possibles pour glEnable et glDisable -- 6}
+      \label{table:glenable-6}
+%  \end{center}
+%\end{table}
+      \end{sidewaystable}        
+
+\newpage
+\vspace{4cm}
+\begin{sidewaystable}[!h]
+%  \begin{table}[!h]
+%    \begin{center}
+      \begin{tabular}{|p{7cm}|p{10cm}|p{4cm}|}
+        \hline
+        Valeur & Description si activé & Remarques\\
+        \hline
+
+        \verb!GL_TEXTURE_GEN_Q!
+        & lorsqu'aucun vertex shader n'est activé, la coordonnée de texture q est calculée en utilisant les fonctions de génération de texture définies par \verb!glTexGen!. Sinon, la coordonnée de texture q courante est utilisée.
+        & \verb!glTexGen!
+        \\
+        \hline
+
+        \verb!GL_TEXTURE_GEN_R!
+        & lorsqu'aucun vertex shader n'est activé, la coordonnée de texture r est calculée en utilisant les fonctions de génération de texture définies par \verb!glTexGen!. Sinon, la coordonnée de texture r courante est utilisée.
+        & \verb!glTexGen!
+        \\
+        \hline
+
+        \verb!GL_TEXTURE_GEN_S!
+        & lorsqu'aucun vertex shader n'est activé, la coordonnée de texture s est calculée en utilisant les fonctions de génération de texture définies par \verb!glTexGen!. Sinon, la coordonnée de texture s courante est utilisée.
+        & \verb!glTexGen!
+        \\
+        \hline                                
+
+        \verb!GL_TEXTURE_GEN_T!
+        & lorsqu'aucun vertex shader n'est activé, la coordonnée de texture t est calculée en utilisant les fonctions de génération de texture définies par \verb!glTexGen!. Sinon, la coordonnée de texture t courante est utilisée.
+        & \verb!glTexGen!
+        \\
+        \hline                                
+
+        \verb!GL_VERTEX_PROGRAM_POINT_SIZE!
+        & lorsqu'un vertex shader est activé, la taille du point dérivée est prise de la (potentiellement clippé) variable intégrée \verb!gl_PointSize! et clampée à l'intervalle dépendant de l'implémentation
+        & \\
+        \hline                                
+
+        \verb!GL_VERTEX_PROGRAM_TWO_SIDE!
+        & lorsqu'un vertex shader est activé, spécifie que GL choisit entre la couleur avant et arrière en fonction de la direction de la face à laquelle appartient le vertex dont on effectue le calcul. Ceci n'a pas d'effet sur les points ou les lignes.
+        & \\
+      \hline
+      \end{tabular}
+      \caption{Valeurs possibles pour glEnable et glDisable -- 7}
+      \label{table:glenable-7}
+%  \end{center}
+%\end{table}
+      \end{sidewaystable}

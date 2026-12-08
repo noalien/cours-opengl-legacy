@@ -1,0 +1,409 @@
+\section{Le Pipeline \opengl}
+L'API \opengl fournie un Pipeline fixe\footnote{A partir de la version
+  3.0 d'\opengl, une partie du Pipeline fixe tend à devenir obsolète
+  au bénéfice d'une utilisation de plus en plus systématique des
+  shaders et ceci même pour les exemples les plus basiques. Les
+  fonctionnalités obsolètes sont maintenues mais deviennent dépréciées
+  (\emph{depcrecated}). Ici, dans une optique purement pédagogique, et
+  pour une introduction en douceur à la programmation \opengl, nous
+  continuerons à utiliser la partie dépréciée de l'API. Nous
+  aborderons, vers la fin de l'ouvrage, les nouvelles techniques mises
+  en place dans les dernières versions de l'API.} permettant de
+calculer un rendu en fonction du flux de données fournis en
+entrée. Ces données sont composées d'une part d'un enchevêtrement de
+commandes \opengl et de données géométriques décrivant les objets et
+leurs placement dans la scène et d'autre part de données bitmaps
+généralement utilisées pour décrire les textures des objets. La figure
+\ref{fig-pipeline} reprend les étapes principales de ce Pipeline.
+\begin{figure}
+  \centering
+  \includegraphics[width=1\columnwidth]{pipeline.jpg}
+  \caption{Principales étapes du Pipeline fixe \opengl.\label{fig-pipeline}}
+\end{figure}
+\subsection{Points clés du processus de traitement}
+\subsubsection{Les listes d'affichage}
+Cette fonctionnalité permet de rassembler des données de modélisation
+(aussi bien les données vectorielles que bitmap) sous une même
+étiquette. Ainsi, une liste d'affichage pourrait être vue comme un
+sous-ensemble \emph{packagé} et prêt à l'emploi des données d'entrée,
+ce sous-ensemble représenterait un objet ou une partie d'objet pouvant
+être \emph{exécuté} une ou plusieurs fois dans la scène. Ici, le terme
+\emph{exécuté} signifie l'envoi, dans le Pipeline \opengl, des données
+contenues dans la liste d'affichage. Une analogie facile pourrait
+être faite avec les langages de programmation où l'utilisation des
+listes d'affichage se rapporterait aux langages compilés et où la
+description \emph{narrative} de la scène (dite mode immédiat) se
+rapporterait aux langages interprétés.
+\subsubsection{L'évaluateur}
+L'évaluateur est un moteur permettant de produire des approximations
+de courbes ou de surfaces à l'aide d'arètes ou de facettes. Pour cela
+il utilise des courbes paramétriques (la courbe de Bézier en est une)
+discrétisées à un pas donné pour en faire un ensemble de primitives
+géométriques utilisables par le la suite du Pipeline \opengl. Ces
+courbes permettent aussi de calculer simplement et en chaque sommet
+les vecteurs normaux pour le calcul de l''éclairage et les coordonnées
+de textures.
+\subsubsection{Traitement des sommets}
+A ce stade s'appliquent un ensemble de transformations géométriques
+(rotations, translations, changement de repère / d'échelle,
+projection, etc) principalement appliquées aux sommets mais aussi aux
+coordonnées de textures et aux normales aux faces.
+\subsubsection{Rasterization}
+Cette étape consiste à transformer des données encore vectorielles,
+représentées dans un pseudo-espace bidimensionnel prennant en compte
+la profondeur (un cube dans le quel les objets sont projetés
+orthogonalement sur l'une des face du cube), en fragments. Un fragment
+est l'élément qui, \emph{in fine}, sera le pixel, à un détail prêt qui
+est qu'un pixel peut être composé (calculé à partir) de plusieurs
+fragments.
+%%\subsubsection{...}
+%%\subsection{\opengl, un empilement de commandes}
+\section{Projection}
+Maintenant, nous allons tenter de donner au lecteur une façon de se
+représenter l'espace dans lequel \opengl modélise les objets présents
+dans une scène puis expliquer les techniques mises en \oe{}uvre pour
+projeter la scène à l'écran.
+
+
+Dans l'espace de modélisation, l'observateur peut être comparé à une
+caméra placée à l'origine du repère \opengl ; c'est un repère main
+droite tel que schématisé en figure
+\ref{fig-repere-main-droite}. Cette caméra regarde vers les $z$
+négatifs, son vecteur \emph{haut} correspond à l'axe des $y$ et les
+$x$ positifs sont à sa droite. Ainsi, la scène visualisée à l'écran
+est composée des objets se trouvant dans un volume \emph{virtuel} de
+type hexaèdre situé en face de l'observateur, et le résultat final
+sera différent selon la projection choisie. \opengl propose deux types
+de projections, la projection perspective
+(§\ref{sec-projection-perspective}) et la projection orthogonale
+(cf. §\ref{sec-projection-perspective}).
+\subsection{Repère \opengl}
+\opengl adopte un repère dit \emph{direct}~: il s'agit de positionner
+les vecteurs de la base $(\overrightarrow{X}, \overrightarrow{Y},
+\overrightarrow{Z})$ de manière à avoir le vecteur
+$\overrightarrow{Z}$ comme la résultante du produit vectoriel entre
+les vecteurs $\overrightarrow{X}$ et $\overrightarrow{Y}$. Ce repère
+est aussi appelé repère main droite, la figure
+\ref{fig-repere-main-droite} l'illustre dans le cas de l'API \opengl,
+ici l'axe $\overrightarrow{X}$ (les abscisses) est donné par le pouce
+et est orienté vers la droite, l'axe des $\overrightarrow{Y}$ (les
+ordonnées) est donné par l'index et est orienté vers le haut et enfin
+l'axe des $\overrightarrow{Z}$ (la profondeur) est donné par le majeur
+et est orienté vers l'arrière (ou l'observateur).
+\begin{figure}
+  \centering
+  \includegraphics[width=0.5\columnwidth]{repere_main_droite.jpg}
+  \caption{Repère direct main droite \opengl.\label{fig-repere-main-droite}}
+\end{figure}
+\subsection{Projection perspective\label{sec-projection-perspective}}
+\opengl donne ici la possibilité de calculer une projection dont le
+point de perspective est l'\oe{}il de l'observateur (ou l'objectif de
+la caméra). Pour cela, il est nécessaire de décrire le plan
+\emph{virtuel} (correspondant en définitif à l'écran de l'utilisateur)
+sur lequel le volume sera projeté ainsi que la profondeur du volume à
+projeter. C'est la fonction \texttt{glFrustum} qui permet de calculer
+les coefficients de la matrice de projection\footnote{En coordonnées
+  homogènes, la projection perspective est donnée par la
+  matrice~:
+$$
+  \mathcal{P}=\left(
+  \begin{array}{cccc} 
+    \frac{2\times{}n}{r-l}  & 0 & \frac{r+l}{r-l} & 0 \\
+    0  & \frac{2\times{}n}{t-b} & \frac{t+b}{t-b} & 0 \\
+    0  & 0 & -\frac{f+n}{f-n} & -\frac{2f\times{}n}{f-n} \\
+    0  & 0 & -1 & 0
+  \end{array}
+  \right)
+$$ où $l$, $r$, $b$, $t$, $n$ et $f$ correspondent respectivement aux
+  paramètres \texttt{left, right, bottom, top, near} et \texttt{far}
+  de la fonction \texttt{glFrustum} avec $r\ne{}l$, $t\ne{}b$ et
+  $f\ne{}n$.} en fonction des paramètres qui lui sont passés~:
+\begin{verbatim}
+void glFrustum(GLdouble left, GLdouble right, GLdouble bottom,
+               GLdouble top, GLdouble near, GLdouble far);
+\end{verbatim}
+La figure \ref{fig-projection-perspective} illustre le résultat
+attendu lors de l'utilisation du \texttt{glFrustum}. Comme nous
+pouvons le voir sur ce schéma, le volume projeté s'élargie en fonction
+de la distance, ainsi, plus nous partons dans les $z$ négatifs plus le
+volume nous permet d'y placer des objets. D'où, pour des objets de
+dimensions comparables, notons que, une fois projetés, ils parraissent
+plus petits pour une distance du point de vue qui est plus grande ; le
+volume subit une compression plus forte en fonction de la distance,
+c'est l'effet perspective (pensez à l'image de la route qui fuit vers
+l'horizon) qui est la conséquence de la transformation du volume
+projeté initial\footnote{Quel est le nom de cet hexahèdre ressemblant
+  à une pyramide dont la cime a été tronquée ?} en un Parallélépipède.
+\begin{figure}
+  \centering
+  \includegraphics[width=0.8\columnwidth]{projection_perspective.jpg}
+  \caption{Projection perspective.\label{fig-projection-perspective}}
+\end{figure}
+\subsection{Projection orthogonale\label{sec-projection-orthogonale}}
+Ce second type de projection, fourni par l'API \opengl, peut être vu
+comme un cas particulier de la projection perpective où le point de
+perpective fuit à l'infini vers les $z$ positifs. Ici, l'impression
+d'éloignement liée à la distance par rapport au plan de projection (le
+plan perpendiculaire à l'axe des $z$ et placé en $z = Near$) n'est
+plus préservée car tout est projeté orthogonalement à ce plan. Ainsi,
+la fonction \texttt{glOrtho} permet de calculer les coefficients de la
+matrice de projection\footnote{En coordonnées homogènes, la projection
+  orthogonale est représentée par la matrice~:
+$$
+  \mathcal{P}=\left(
+  \begin{array}{cccc} 
+    \frac{2}{r-l}  & 0 & 0 & \frac{r+l}{r-l} \\
+    0  & \frac{2}{t-b} & 0 & \frac{t+b}{t-b} \\
+    0  & 0 & \frac{-2}{f-n} & \frac{f+n}{f-n} \\
+    0  & 0 & 0 & 1
+  \end{array}
+  \right)
+$$ où $l$, $r$, $b$, $t$, $n$ et $f$ correspondent respectivement aux
+  paramètres \texttt{left, right, bottom, top, near} et \texttt{far}
+  de la fonction \texttt{glOrtho} avec $r\ne{}l$, $t\ne{}b$ et
+  $f\ne{}n$.} en fonction des paramètres qui lui sont passés~:
+\begin{verbatim}
+void glOrtho(GLdouble left, GLdouble right, GLdouble bottom,
+               GLdouble top, GLdouble near, GLdouble far);
+\end{verbatim}
+et la figure \ref{fig-projection-orthogonale} illustre le résultat
+produit par l'utilisation de cette fonction.
+\begin{figure}
+  \centering
+  \includegraphics[width=0.8\columnwidth]{projection_orthogonale.jpg}
+  \caption{Projection orthogonale.\label{fig-projection-orthogonale}}
+\end{figure}
+\section{Description du modèle}
+Pour modéliser des objets, l'élément de base utilisé par l'API \opengl
+est le sommet --- \emph{vertex} en anglais. Cette approche donne trois
+possibilités de rendu de l'objet à modéliser~: 
+\begin{itemize}
+\item Le mode \textbf{point} permet de visualiser l'objet modélisé
+  comme un nuage de points ; une largeur est affectée aux points, elle
+  est utilisée au moment de la \emph{rasterization} pour lui donner
+  une épaisseur lors du rendu sur le \emph{framebuffer} (pour rappel,
+  en géométrie le point n'a pas d'épaisseur) ;
+\item Le mode \textbf{fil de fer} permet de visualiser l'objet
+  modélisé à l'aide de segments de droites obtenus en reliant les
+  sommets entre-eux. Ici, le choix de relier deux sommets n'est pas
+  obtenu par calcul (comme une triangulation), il est spécifié dans le
+  modèle lui-même. Ainsi, en plus des sommets, il est nécessaire de
+  décrire la façon dont ces sommets sont reliés. Comme pour le mode
+  point, une largeur est affectée aux segments, elle est utilisée au
+  moment de la \emph{rasterization} pour leurs donner une épaisseur
+  lors du rendu sur le \emph{framebuffer} (pour rappel, en géométrie
+  le segment n'a pas d'épaisseur) ;
+\item Le mode \textbf{solide} ou \textbf{plein} permet de visualiser
+  l'objet modélisé à l'aide de facettes obtenues en reliant les
+  sommets entre-eux. Afin de décrire ces facettes et pour des raisons
+  d'optimisation de vitesse de rendu, \opengl utilise uniquement des
+  polygones convexes\footnote{La restriction de l'API à la seule
+    utilisation de polygones convexes permet de simplifier les calculs
+    nécessaires au remplissage des faces et optimiser la vitesse
+    d'exécution du rendu. Par ailleurs, cette restriction n'interdit
+    pas la représentation des autres classes de polygones (concaves,
+    croisés ou étoilés) car ces derniers pourront toujours être
+    représentés par une union de polygones convexes.} ; dans \opengl,
+  le rendu d'un polygone non convexe n'est absolument pas garanti et
+  peut varier selon l'implémentation de l'API. Comme pour les
+  segments, la façon dont les sommets sont composés pour obtenir des
+  polygones n'est pas obtenue par calcul, une fois encore, c'est dans
+  le modèle lui-même que cela doit être spécifié.
+\end{itemize}
+Ainsi, en pratique, pour modéliser un objet ou une partie d'objet,
+l'API \opengl fournie un ensemble de commandes permettant de décrire
+en détail la composition du modèle. Ces commandes donnent la
+possibilité d'introduire des données géométriques dans le Pipeline
+\opengl. Pour cela, ces données doivent\footnote{Il existe des
+  alternative à cette méthode de déclaration, nous les aborderons plus
+  tard.} être déclarée entre la paire de commandes \texttt{glBegin} et
+\texttt{glEnd} dont voici les prototypes~:\\
+\begin{verbatim}
+void glBegin(GLenum mode);
+void glEnd(void);
+\end{verbatim}
+Chaque sommet est alors déclaré à l'aide des commandes
+\texttt{glVertex*} et le modèle est construit en fonction du mode
+(argument de \texttt{glBegin}) choisi. Nous donnons, ci-après, les
+valeurs possibles pour le paramètre \texttt{mode} ansi que les
+l'interprétation qui en découle. La figure \ref{fig-primitives-opengl}
+donne un aperçu des résultats pouvant être obtenus dans chaque
+situation.\\ Ainsi pour un ensemble de $n$ sommets
+$\{S_0,S_1,...,S_{n-1}\}$ déclarés (à l'aide de \texttt{glVertex*})
+entre la paire \texttt{glBegin} et \texttt{glEnd}, nous obtenons,
+quand le mode choisi est~:
+\begin{itemize}
+\item \texttt{GL\_POINTS}~: Tous les sommets sont rendus sous la forme
+  de points ;
+\item \texttt{GL\_LINES}~: Des segments reliant chaque paire de
+  sommets sont dessinés. Si le nombre de sommets déclarés entre les
+  commandes \texttt{glBegin} et \texttt{glEnd} est impair alors le
+  dernier sommet sera omis ;
+\item \texttt{GL\_LINE\_STRIP}~: La suite comprenant au minimum deux
+  sommets est reliée par des segments et sans aucune contrainte. Ainsi,
+  pour $n\ge2$, les segments $[S_0,S_1]$, $[S_1,S_2]$, $...$,
+  $[S_{n-2},S_{n-1}]$ sont dessinés ;
+\item \texttt{GL\_LINE\_LOOP}~: Identique à \texttt{GL\_LINE\_STRIP} à
+  l'exception de l'ajout d'un segment entre les sommets $S_{n-1}$ et
+  $S_0$ pour compléter la boucle ;
+\item \texttt{GL\_POLYGON}~: Dessine le polygone convexe constitué de
+  l'ensemble des sommets $\{S_0,...,S_{n-1}\}$ avec $n\ge3$. Il n'est
+  pas nécessaire de clôturer la forme en répétant le premier sommet en
+  fin de série ;
+\item \texttt{GL\_TRIANGLES}~: Dessine pour chaque triplet de sommets
+  un triangle ; les sommets sont pris dans l'ordre et ne sont utilisés
+  qu'une seule fois. Si le nombre de sommets déclarés entre les
+  commandes \texttt{glBegin} et \texttt{glEnd} n'est pas un multiple
+  de trois, le ou les deux sommets restants sont ignorés ;
+\item \texttt{GL\_QUADS}~: Dessine pour chaque quadrulet de sommets un
+  quadrilatère convexe ; les sommets sont pris dans l'ordre et ne sont
+  utilisés qu'une seule fois. Si le nombre de sommets déclarés entre
+  les commandes \texttt{glBegin} et \texttt{glEnd} n'est pas un
+  multiple de quatre, l'unique, les deux ou les trois sommets restants
+  sont ignorés ;
+\item \texttt{GL\_TRIANGLE\_STRIP}~: Dessine une bande (le mot
+  \emph{stip} signifie bande) à l'aide d'un série de triangles. Nous
+  prenons, pour chaque triangle pair de la série les trois premiers
+  sommets dans l'ordre \emph{un, deux, trois} et pour chaque triangle
+  impair de la série les trois premiers sommets dans l'ordre {deux,
+    un, trois}, à chaque fois, nous décalons d'une position le point
+  de départ de la série avant de continuer sur le reste. Ainsi, pour
+  les six sommets $\{S_0, S_1, S_2, S_3, S_4, S_5\}$ nous obtenons
+  quatre triangles $\{S_0,S_1,S_2\}, \{S_2,S_1,S_3\}, \{S_2,S_3,S_4\}$
+  et $\{S_4,S_3,S_5\}$, en général, pour $n$ sommets nous obtenons $n
+  - 2$ triangles. Les sommets sont omis si leur nombre est inférieur à
+  trois ;
+\item \texttt{GL\_QUAD\_STRIP}~: Dessine une bande (le mot \emph{stip}
+  signifie bande) à l'aide d'une série de quadrilatères convexes. Nous
+  prenons, pour chaque quadrilatère, les quatre premiers sommets dans
+  l'ordre \emph{premier, second, quatrième, troisième}, puis nous
+  décalons d'une position le début de la série et continuons sur le
+  reste. Ainsi, pour les huit sommets $\{S_0, S_1, S_2, S_3, S_4, S_5,
+  S_6, S_7\}$ nous obtenons trois quadrilatères $\{S_0,S_1,S_3,S_2\},
+  \{S_2,S_3,S_5,S_4\}$ et $\{S_4,S_5,S_7,S_6\}$, en général, pour $n$
+  sommets nous obtenons $\frac{n}{2} - 1$ quadrilatères. Les sommets
+  sont omis si leur nombre est inférieur à quatre ;
+\item \texttt{GL\_TRIANGLE\_FAN}~: Dessine un éventail (le mot
+  \emph{fan} signifie éventail) à l'aide d'une série de triangles
+  ayant tous pour premier sommet le premier sommet de toute la série,
+  soit $S_0$. Pour les deux autres sommets, nous prenons
+  respectivement le deuxième et le troisième sommet du reste de la
+  série (tous les sommets sauf $S_0$) en décalant cette série d'une
+  position à chaque nouveau triangle à créer. Ainsi, pour les sept
+  sommets $\{S_0, S_1, S_2, S_3, S_4, S_5, S_6\}$ nous obtenons cinq
+  triangles $\{S_0,S_1,S_2\}, \{S_0,S_2,S_3\}, \{S_0,S_3,S_4\}$,
+  $\{S_0,S_4,S_5\}$ et $\{S_0,S_5,S_6\}$ (dans l'exemple donné en
+  figure \ref{fig-primitives-opengl}, le sommet $S_6$ est confondu
+  avec le sommet $S_1$ afin d'obtenir un disque), en général, pour $n$
+  sommets nous obtenons $n - 2$ triangles. Les sommets sont omis si
+  leur nombre est inférieur à trois.
+\end{itemize}
+\begin{figure}
+  \centering
+  \includegraphics[width=1.0\columnwidth]{primitives.jpg}
+  \caption{Primitives \opengl.\label{fig-primitives-opengl}}
+\end{figure}
+\section{Squelette d'un programme \opengl}
+Nous donnons ci-après (cf. \refprog{code-squelette}), un squelette de
+programme \opengl écrit en langage C. Ce modèle n'est pas figé et peut
+différer selon l'API utilisée pour la gestion de fenêtrage. Il est
+composé de trois points principaux~:
+\begin{itemize}
+\item L'initialisation du gestionnaire de fenêtre, cette partie
+  (réduite ici au seul appel de la fonction
+  \texttt{initialiserLeContext} et à implémenter selon l'API) gère la
+  création du context dans lequel \opengl va s'exécuter et les
+  interactions entre l'utilisateur, le système d'exploitation et
+  l'interface. Ceci comprend le choix du mode d'affichage
+  (disponibilité et profondeur de tampons), les dimensions de la (des)
+  fenêtre(s), la gestion des entrées sorties (clavier, souris,
+  tablette graphique, etc), les timers, etc ;
+\item L'initialisation de l'API \opengl, exécutée ici par la fonction
+  \texttt{initGL}. Elle initialise la couleur d'effacement par la
+  commande \texttt{glClearColor}, définit la portion visible de la zone
+  projetée par la commande \texttt{glViewPort} met en place les
+  paramètre de projection et enfin déclare le passage en mode
+  modélisation ;
+\item La boucle principale dessin-évènement où se déroule un va et
+  vient entre la détection d'évènements pouvant intéragir avec les
+  éléments de la scène et les paramètres de rendu et le rendu
+  (fonction \texttt{dessiner}) à proprement parler.
+\end{itemize}
+
+~\\
+\begin{program}{Squelette de programme \opengl\label{code-squelette}}
+#include <ceDontVousAvezBesoin.h>
+
+static void initGL   (int w, int h);
+static void dessiner (void);
+
+int main(int argc, char ** argv) {
+  int w = 640, h = 480;
+  initialiserLeContexteGL(w, h, ...);
+  initGL(w, h);
+  for(;;) {
+    attendrePourEvenements();
+    dessiner();
+  }
+  return 0;
+}
+
+/* 
+ * initGL : configurer les options GL avec matrice de projection
+ * réglée sur ortho.
+ */
+static void initGL(int w, int h) {
+  glClearColor(0, 1, 0, 1);
+  glViewport(0, 0, w, h);
+  glMatrixMode(GL_PROJECTION);
+  glLoadIdentity();
+  glOrtho(-2, 2, -2, 2, 0.1, 10);
+  glMatrixMode( GL_MODELVIEW );
+  glLoadIdentity( );
+}
+
+/*
+ * dessiner : demander une rotation dans le repère MODELVIEW puis
+ * dessiner le carre blanc.
+ */
+static void dessiner(void) {
+  glClear(GL_COLOR_BUFFER_BIT);
+  glRotatef(0.5, 0, 0, 1);
+  glColor3f( 1, 1, 1);
+  glBegin(GL_QUADS);
+  glVertex3f(-1.0f, 1.0f, -3.0f);
+  glVertex3f(-1.0f,-1.0f, -3.0f);
+  glVertex3f( 1.0f,-1.0f, -3.0f);
+  glVertex3f( 1.0f, 1.0f, -3.0f);
+  glEnd();
+  glutSwapBuffers();
+}
+\end{program}
+\section{Exercices}
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.5\columnwidth]{exemple_sdl_01.jpg}
+  \caption{Mon premier programme \opengl.\label{fig-premier-programme}}
+\end{figure}
+
+\exo{Afin d'obtenir un résultat semblable à la capture d'écran donnée
+  en figure \ref{fig-premier-programme}, écrire un programme
+  dessinant, sur fond bleu, un quadrilatère jaune centré à l'origine
+  et effectuant une rotation horaire sur l'axe donné par sa normale
+  (soit l'axe des $Z$).}
+
+\exo{Ecrire un programme dessinant deux carrés bleus sur fond jaune ;
+  le premier est décalé vers la gauche et effectue une rotation
+  horaire autour de son vecteur normal tandis que le second est décalé
+  vers la droite et effectue une rotation anti-horaire autour de son
+  vecteur normal.}
+
+\exo{Ecrire un programme dessinant une hélice à deux bras (ou bien le
+  symbole infini) pleine et tourant autour de son axe. Le modèle doit
+  comporter un minimum de 16 sommets bien espacés et utilisera, tour à
+  tour et de manière optimale\footnote{Dans ce contexte,
+    l'optimisation du modèle consiste à éviter autant que faire se
+    peut la duplication d'un même sommet.}, les primitives
+  géométriques suivantes~: \texttt{GL\_TRIANGLES, GL\_TRIANGLE\_STRIP,
+    GL\_TRIANGLE\_FAN} et \texttt{GL\_POLYGON}.}

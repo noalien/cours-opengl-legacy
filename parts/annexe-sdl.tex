@@ -1,0 +1,209 @@
+SDL, pour \emph{Simple DirectMedia Layer} \cite{sdl}, est une API bas
+niveau et multi-plateformes\footnote{Actuellement, la version 1.2 de
+  l'API supporte officiellement les systèmes d'exploitation suivant~:
+  Linux, Windows CE/95/98/ME/XP/Vista, BeOS, MacOS Classic, Mac OS X,
+  FreeBSD, NetBSD, OpenBSD, BSD/OS, Solaris, IRIX, et QNX (il me
+  semble qu'il existait un portage pour Amiga, à vérifier). Des
+  portages non-officiels existent pour Dreamcast, Atari, AIX,
+  OSF/Tru64, RISC OS, SymbianOS, Nintendo DS, et OS/2.} disposant de
+fonctionnalités d'accès aux ressources audio, aux entrées / sorties
+(clavier, souris et \emph{joystick}), aux ressources 3D via \opengl et
+enfin au framebuffer 2D. Elle est utilisée pour le portage sous Linux
+de jeux vidéo initialement développés pour les systèmes d'exploitation
+Microsoft Windows\textsuperscript{\textregistered}.
+
+\section{Exemples d'utilisation de l'API SDL pour \opengl}
+
+Nous présentons, dans le \refprog{exemple-sdlgl-01}, un premier
+exemple d'utilisation de l'API SDL permettant d'ouvrir un
+context \opengl et de l'utiliser.
+
+
+\begin{program}{Exemple d'utilisation de l'API SDL pour OpenGL\label{exemple-sdlgl-01}}
+/* 
+ * sdlGLexemple01 : utilisation d'OpenGL avec la SDL ; exemple
+ * minimaliste.  
+ *
+ * Auteur : Fares BELHADJ (Lire COPYING) 
+ *
+ * Email : amsi@ai.univ-paris8.fr 
+ *
+ * Date : 10/10/2007
+ */
+
+#include <SDL.h>
+#include <GL/gl.h>
+#include <GL/glu.h>
+
+static SDL_Surface * sdlInit(int w, int h);
+static void          sdlInitGL(SDL_Surface * s);
+static void          sdlLoop(SDL_Surface * s);
+static void          sdlManageEvents(SDL_Surface * s);
+static void          sdlDraw(SDL_Surface * s);
+
+
+/* un tout petit main */
+int main(int argc, char ** argv) {
+  SDL_Surface * s;
+  s = sdlInit(1024, 768);
+  sdlLoop(s);
+  return 0;
+}
+
+/* sdlInit : initialiser SDL pour OpenGL */
+static SDL_Surface * sdlInit(int w, int h) {
+  SDL_Surface * s;
+  const SDL_VideoInfo * vi = NULL;
+  if ( SDL_Init(SDL_INIT_VIDEO) < 0 ) {
+    fprintf(stderr, "Impossible d'initialiser SDL: %s\n", SDL_GetError());
+    exit(1);
+  }
+  if( (vi = SDL_GetVideoInfo()) == 0 ) {
+    fprintf(stderr, "Echec de SDL_GetVideoInfo(): %s\n", SDL_GetError());
+    exit(1);
+  }
+  SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 5 );
+  SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, 5 );
+  SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, 5 );
+  SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 16 );
+  SDL_GL_SetAttribute( SDL_GL_DOUBLEBUFFER, 1 );
+  if ( (s = SDL_SetVideoMode(w, h, vi->vfmt->BitsPerPixel,
+			     SDL_OPENGL)) == NULL ) {
+    fprintf(stderr, "Impossible d'ouvrir le mode video : %s\n", SDL_GetError());
+    exit(1);
+  }
+  atexit(SDL_Quit);
+  sdlInitGL(s);
+  return s;
+}
+
+/* 
+ * sdlInitGL : configurer les options GL avec matrice de projection
+ * reglee sur ortho.
+ */
+static void sdlInitGL(SDL_Surface * s) {
+  glClearColor( 1, 1, 1, 1);
+  glViewport(0, 0, s->w, s->h);
+  glMatrixMode(GL_PROJECTION);
+  glLoadIdentity();
+  glOrtho(-2, 2, -2, 2, 0.1, 10);
+  glMatrixMode( GL_MODELVIEW );
+  glLoadIdentity( );
+}
+
+/* 
+ * loop principale : tester les evenements puis dessiner à l'infini.
+ */
+static void sdlLoop(SDL_Surface * s) {
+  for(;;) {
+    sdlManageEvents(s);
+    sdlDraw(s);
+  }
+}
+
+/* 
+ * sdlManageEvents gere les evenements, les evenements sont :
+ * escape, q, Q : quitter
+ */
+static void sdlManageEvents(SDL_Surface * s) {
+  SDL_Event event;
+  while(SDL_PollEvent(&event)) 
+    switch (event.type) {
+    case SDL_KEYDOWN:
+      switch(event.key.keysym.sym) {
+      case SDLK_ESCAPE:
+      case 'q':
+	exit(0);
+      default:
+	break;
+      }
+      break;
+    case SDL_QUIT:
+      exit(0);
+    default:
+      break;
+    }
+}
+
+/*
+ * sdlDraw : dessiner le triangle dans le repère MODELVIEW
+ */
+static void sdlDraw(SDL_Surface * s) {
+  glClear(GL_COLOR_BUFFER_BIT);
+  glBegin(GL_TRIANGLES);
+  glColor3f( 1, 0, 0);
+  glVertex3f(-1.0f,-1.0f, -3.0f);
+  glColor3f( 0, 1, 0);
+  glVertex3f( 1.0f,-1.0f, -3.0f);
+  glColor3f( 0, 0, 1);
+  glVertex3f(0.0f, 1.0f, -3.0f);
+  glEnd();
+  SDL_GL_SwapBuffers();
+}
+\end{program}
+
+\section{\texttt{Makefile} pour l'utilisation conjointe de l'API SDL et \opengl}
+
+Enfin, ci-après (cf.  \ref{sdl-makefile} \refprog{sdl-makefile}), un exemple de
+fichier \texttt{Makefile} adapté à la plupart des projets codés en
+langage C et utilisant conjoitement l'API SDL et \opengl.
+
+
+\begin{program}{Exemple de \texttt{Makefile} prenant en compte l'API SDL\label{sdl-makefile}}
+#  Makefile
+#  Auteur : Fares BELHADJ (Lire COPYING)
+#  Email  : amsi@ai.univ-paris8.fr
+#  Date   : 23/02/2006
+SHELL = /bin/sh
+#definition des commandes utilisees
+CC = gcc
+ECHO = echo
+RM = rm -f
+TAR = tar
+MKDIR = mkdir
+CHMOD = chmod
+CP = cp
+#declaration des options du compilateur
+PG_FLAGS =
+#Mettre le chemin vers les headers si la commande sdl-config n'existe pas
+SDL_CFLAGS = $(shell sdl-config --cflags)
+#Mettre le chemin vers les libs si la commande sdl-config n'existe pas
+SDL_LDFLAGS = $(shell sdl-config --libs)
+CPPFLAGS = -I. -I/usr/X11R6/include $(SDL_CFLAGS)
+CFLAGS = -Wall -O2 $(PG_FLAGS)
+LDFLAGS = -lm $(SDL_LDFLAGS) -L/usr/X11R6/lib -lGL -lGLU
+#definition des fichiers et dossiers
+PROGNAME = sdlGLexemple01
+PACKAGE=$(PROGNAME)
+VERSION = 1.0
+distdir = $(PACKAGE)-$(VERSION)
+#Mettre la liste de vos headers (.h)
+HEADERS =
+#Mettre la liste de vos fichiers source (.c)
+SOURCES = window.c
+#Mettre la liste des autres fichiers utilisés dans le projet
+EXTRAFILES = COPYING Makefile
+OBJ = $(SOURCES:.c=.o)
+DISTFILES = $(SOURCES) $(EXTRAFILES) $(HEADERS)
+
+all: $(PROGNAME)
+
+$(PROGNAME): $(OBJ)
+	$(CC) $(OBJ) $(LDFLAGS) -o $(PROGNAME)
+
+%.o: %.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $<
+
+dist: distdir
+	$(CHMOD) -R a+r $(distdir)
+	$(TAR) zcvf $(distdir).tgz $(distdir)
+	$(RM) -r $(distdir)
+distdir: $(DISTFILES)
+	$(RM) -r $(distdir)
+	$(MKDIR) $(distdir)
+	$(CHMOD) 777 $(distdir)
+	$(CP) -rf $(DISTFILES) $(distdir)
+clean:
+	@$(RM) $(PROGNAME) $(OBJ) *~ $(distdir).tgz gmon.out core.*
+\end{program}
+
